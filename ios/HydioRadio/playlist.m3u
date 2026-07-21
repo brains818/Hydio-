@@ -1,0 +1,30 @@
+#EXTM3U
+# Hydio Armenian Radio (iOS) - channel playlist
+#
+# Same format and same caveat as the web app's playlist.m3u: real Armenian
+# stream URLs could not be scraped/verified from this build environment.
+# Replace REPLACE_WITH_STREAM_URL with a real stream URL, rebuild, done.
+
+#EXTINF:-1,TEST STREAM - SomaFM Groove Salad (verify player works)
+https://ice1.somafm.com/groovesalad-256-mp3
+
+#EXTINF:-1,Public Radio of Armenia
+REPLACE_WITH_STREAM_URL
+
+#EXTINF:-1,Radio Van
+REPLACE_WITH_STREAM_URL
+
+#EXTINF:-1,Radio Hay
+REPLACE_WITH_STREAM_URL
+
+#EXTINF:-1,NOR FM Armenia
+REPLACE_WITH_STREAM_URL
+
+#EXTINF:-1,Русское Радио Армения
+REPLACE_WITH_STREAM_URL
+
+#EXTINF:-1,Jan FM
+REPLACE_WITH_STREAM_URL
+
+#EXTINF:-1,Ardzagank Radio
+REPLACE_WITH_STREAM_URL
