@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hydio - Armenian Radio</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <h1>🇦🇲 Hydio <span>Armenian Radio</span></h1>
+    <input id="search" type="search" placeholder="Search stations..." autocomplete="off" />
+  </header>
+
+  <main>
+    <p id="status" class="status"></p>
+    <ul id="stations" class="stations"></ul>
+  </main>
+
+  <footer class="player-bar">
+    <div class="now-playing">
+      <span id="now-playing-name">Select a station</span>
+      <span id="now-playing-state" class="state"></span>
+    </div>
+    <div class="controls">
+      <button id="play-pause" disabled>▶</button>
+      <label class="volume">
+        🔊
+        <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" />
+      </label>
+    </div>
+  </footer>
+
+  <audio id="audio" preload="none"></audio>
+  <script src="app.js"></script>
+</body>
+</html>

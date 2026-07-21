@@ -1,0 +1,41 @@
+#EXTM3U
+# Hydio Armenian Radio - channel playlist
+#
+# This is a standard Extended M3U playlist. Each channel is two lines:
+#   #EXTINF:-1,Channel Name
+#   https://stream-url-goes-here
+#
+# HOW TO FILL IN REAL ARMENIAN STATIONS FROM https://arm-radio.com/ :
+#   1. Open arm-radio.com in a normal browser and click "Play" on a station.
+#   2. Open DevTools (F12) -> Network tab -> filter by "Media" (or search
+#      for .mp3 / .aac / .m3u8) and find the actual stream request URL.
+#   3. Replace the matching REPLACE_WITH_STREAM_URL line below with it.
+#   4. Reload the app - the new URL is picked up automatically.
+#
+# The entry below is a known-reliable public test stream (SomaFM, not
+# Armenian) so you can confirm the player itself works before wiring up
+# real stations.
+
+#EXTINF:-1,TEST STREAM - SomaFM Groove Salad (verify player works)
+https://ice1.somafm.com/groovesalad-256-mp3
+
+#EXTINF:-1,Public Radio of Armenia
+REPLACE_WITH_STREAM_URL
+
+#EXTINF:-1,Radio Van
+REPLACE_WITH_STREAM_URL
+
+#EXTINF:-1,Radio Hay
+REPLACE_WITH_STREAM_URL
+
+#EXTINF:-1,NOR FM Armenia
+REPLACE_WITH_STREAM_URL
+
+#EXTINF:-1,Русское Радио Армения
+REPLACE_WITH_STREAM_URL
+
+#EXTINF:-1,Jan FM
+REPLACE_WITH_STREAM_URL
+
+#EXTINF:-1,Ardzagank Radio
+REPLACE_WITH_STREAM_URL
