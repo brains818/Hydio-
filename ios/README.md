@@ -1,9 +1,10 @@
 # Hydio Radio - iOS (SwiftUI)
 
-Native SwiftUI/AVFoundation port of the web app, same playlist model and the
-same caveat: this project was built in a Linux sandbox with no Xcode, no
-Swift toolchain, and no internet access to arm-radio.com, so **it has not
-been compiled or run**. Open it in Xcode on a Mac to build and test it.
+Native SwiftUI/AVFoundation port of the web app, sharing the same
+`playlist.m3u` (54 Armenian stations, generated from the top-level
+`stations.json`). Caveat: this project was built in a Linux sandbox with no
+Xcode and no Swift toolchain, so **it has not been compiled or run**. Open it
+in Xcode on a Mac to build and test it.
 
 ## Open and run
 
@@ -11,8 +12,8 @@ been compiled or run**. Open it in Xcode on a Mac to build and test it.
 2. Select a simulator (or your device) and hit Run (⌘R).
 3. On first run Xcode will ask you to pick a signing team - pick your
    personal team (or "None" for simulator-only runs).
-4. Tap the **"TEST STREAM - SomaFM Groove Salad"** row to confirm playback
-   works end to end.
+4. Tap any station (**Public Radio of Armenia** or **Radio Van** are good
+   first tries) to confirm playback works end to end.
 
 ## Project layout
 
@@ -27,12 +28,22 @@ been compiled or run**. Open it in Xcode on a Mac to build and test it.
 - `HydioRadio/Info.plist` - declares background audio playback and an
   ATS exception for HTTP media streams (`NSAllowsArbitraryLoadsForMedia`)
 
-## Adding real Armenian stations
+## Adding or changing stations
 
-Same process as the web app: get real stream URLs from arm-radio.com (see
-the top-level `README.md`), then edit `HydioRadio/playlist.m3u`, replacing
-`REPLACE_WITH_STREAM_URL` lines with real `https://...` (or `http://...`)
-stream URLs. Rebuild in Xcode - no code changes needed.
+Don't edit `HydioRadio/playlist.m3u` directly - it is generated. Edit
+`stations.json` at the repo root, then run:
+
+```bash
+node tools/generate-playlist.js
+```
+
+which rewrites both the web and the iOS copies. Rebuild in Xcode - no code
+changes needed.
+
+Note that the bundled playlist carries one endpoint per station. Alternate
+endpoints for the same station are preserved as `# alt:` comment lines (the
+web player uses them for automatic failover); if a station stops working on
+iOS, swapping in one of its `# alt:` URLs is the first thing to try.
 
 ## Known limitations from being built without Xcode
 

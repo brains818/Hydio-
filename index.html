@@ -3,34 +3,84 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Hydio - Armenian Radio</title>
+  <meta name="description" content="Hydio — listen to Armenian radio stations live: Public Radio of Armenia, Radio Van, Lav Radio, Kiss FM, Vem Radio and more." />
+  <title>Hydio — Armenian Radio</title>
   <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>📻</text></svg>" />
 </head>
 <body>
   <header class="app-header">
-    <h1>🇦🇲 Hydio <span>Armenian Radio</span></h1>
-    <input id="search" type="search" placeholder="Search stations..." autocomplete="off" />
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <span class="stripe red"></span><span class="stripe blue"></span><span class="stripe orange"></span>
+      </span>
+      <div class="brand-text">
+        <h1>Hydio</h1>
+        <p>Armenian radio, live</p>
+      </div>
+    </div>
+
+    <div class="header-tools">
+      <div class="search-wrap">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input id="search" type="search" placeholder="Search stations, genres, cities…  (press /)" autocomplete="off" aria-label="Search stations" />
+      </div>
+      <button id="check-all" class="ghost-btn" title="Probe every stream from your browser and mark which ones are reachable">Check streams</button>
+    </div>
   </header>
 
+  <nav class="filters" aria-label="Filters">
+    <div id="chips" class="chips"></div>
+    <span id="count" class="count"></span>
+  </nav>
+
   <main>
-    <p id="status" class="status"></p>
+    <p id="status" class="status" role="status"></p>
+    <p id="mixed-warning" class="banner" hidden>
+      This page is served over <strong>HTTPS</strong>, so browsers block stations that only offer a plain
+      <code>http://</code> stream. Those are marked <span class="pill pill-warn">http only</span> — open the app over
+      <code>http://</code> (e.g. a local server) to play them.
+    </p>
     <ul id="stations" class="stations"></ul>
+    <p id="empty" class="empty" hidden>No stations match that search.</p>
   </main>
 
-  <footer class="player-bar">
-    <div class="now-playing">
-      <span id="now-playing-name">Select a station</span>
-      <span id="now-playing-state" class="state"></span>
+  <footer class="player-bar" aria-label="Player">
+    <div class="np">
+      <div id="np-logo" class="np-logo" aria-hidden="true"></div>
+      <div class="np-text">
+        <span id="np-name">Select a station</span>
+        <span id="np-state" class="state">—</span>
+      </div>
     </div>
+
     <div class="controls">
-      <button id="play-pause" disabled>▶</button>
-      <label class="volume">
-        🔊
-        <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" />
+      <button id="prev" class="round" title="Previous station (←)" disabled>⏮</button>
+      <button id="play-pause" class="round primary" title="Play / pause (space)" disabled>▶</button>
+      <button id="next" class="round" title="Next station (→)" disabled>⏭</button>
+      <button id="fav-current" class="round" title="Favorite this station (f)" disabled>☆</button>
+    </div>
+
+    <div class="extras">
+      <label class="volume" title="Volume">
+        <button id="mute" class="icon-btn" aria-label="Mute">🔊</button>
+        <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume" />
+      </label>
+      <label class="sleep" title="Sleep timer">
+        <span aria-hidden="true">⏱</span>
+        <select id="sleep" aria-label="Sleep timer">
+          <option value="0">Off</option>
+          <option value="15">15 min</option>
+          <option value="30">30 min</option>
+          <option value="60">60 min</option>
+          <option value="120">2 h</option>
+        </select>
       </label>
     </div>
   </footer>
 
+  <!-- No crossorigin attribute on purpose: most of these Icecast servers send no
+       CORS headers, and requesting CORS mode would make them fail to load. -->
   <audio id="audio" preload="none"></audio>
   <script src="app.js"></script>
 </body>
