@@ -78,9 +78,14 @@ function writeJSON(key, value) {
 async function load() {
   statusEl.textContent = "Loading stations…";
   try {
-    const res = await fetch("stations.json", { cache: "no-store" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
+    // The single-file build (tools/build-standalone.js) injects the database
+    // directly, since a bundled page has no stations.json to fetch.
+    let data = window.HYDIO_STATIONS;
+    if (!data) {
+      const res = await fetch("stations.json", { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      data = await res.json();
+    }
     stations = (data.stations || []).map((s) => ({
       ...s,
       streams: (s.streams || []).filter(Boolean),
