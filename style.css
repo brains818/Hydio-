@@ -16,11 +16,19 @@
 
   --radius: 14px;
   --bar-h: 78px;
+
+  /* Zero everywhere except notched iPhones, where viewport-fit=cover fills these in. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
 }
 
 * { box-sizing: border-box; }
 
-html, body { height: 100%; }
+/* Deliberately no `height: 100%` here: it would clip body's bottom padding out
+   of the scroll extent, leaving the last card stuck under the fixed player bar.
+   The background gradient still covers the viewport via background propagation. */
 
 body {
   margin: 0;
@@ -30,8 +38,11 @@ body {
     radial-gradient(900px 460px at 88% -6%, rgba(0, 51, 160, 0.20), transparent 62%),
     var(--bg);
   color: var(--text);
-  padding-bottom: calc(var(--bar-h) + 16px);
+  padding-bottom: calc(var(--bar-h) + 16px + var(--safe-bottom));
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  /* Stop iOS from rubber-banding the whole page behind the fixed player bar. */
+  overscroll-behavior-y: none;
 }
 
 /* ---------- header ---------- */
@@ -42,9 +53,11 @@ body {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 1rem;
-  padding: 1.1rem 1.25rem;
+  padding: calc(1.1rem + var(--safe-top)) calc(1.25rem + var(--safe-right)) 1.1rem
+    calc(1.25rem + var(--safe-left));
   border-bottom: 1px solid var(--line);
   background: rgba(13, 15, 19, 0.72);
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   position: sticky;
   top: 0;
@@ -289,9 +302,12 @@ main { max-width: 1200px; margin: 0 auto; padding: 0.75rem 1.25rem 2rem; }
   right: 0;
   min-height: var(--bar-h);
   background: rgba(20, 23, 29, 0.94);
+  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   border-top: 1px solid var(--line);
-  padding: 0.7rem 1.25rem;
+  /* Clear the iPhone home indicator. */
+  padding: 0.7rem calc(1.25rem + var(--safe-right)) calc(0.7rem + var(--safe-bottom))
+    calc(1.25rem + var(--safe-left));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -364,9 +380,43 @@ main { max-width: 1200px; margin: 0 auto; padding: 0.75rem 1.25rem 2rem; }
 }
 
 @media (max-width: 720px) {
+  /* iOS has hardware volume and no scriptable audio.volume, so the slider and
+     the sleep dropdown are dead weight on a phone. */
   .extras { display: none; }
-  .player-bar { padding: 0.6rem 0.9rem; }
-  .app-header { padding: 0.9rem; }
-  .filters { padding: 0.8rem 0.9rem 0; }
-  main { padding: 0.5rem 0.9rem 2rem; }
+
+  .player-bar {
+    padding: 0.6rem calc(0.9rem + var(--safe-right)) calc(0.6rem + var(--safe-bottom))
+      calc(0.9rem + var(--safe-left));
+  }
+  .app-header {
+    padding: calc(0.9rem + var(--safe-top)) calc(0.9rem + var(--safe-right)) 0.9rem
+      calc(0.9rem + var(--safe-left));
+  }
+  .filters { padding: 0.8rem calc(0.9rem + var(--safe-right)) 0 calc(0.9rem + var(--safe-left)); }
+  main { padding: 0.5rem calc(0.9rem + var(--safe-right)) 2rem calc(0.9rem + var(--safe-left)); }
+
+  /* Anything under 16px makes iOS Safari zoom the page when the field is focused. */
+  #search { font-size: 16px; }
+
+  .stations { grid-template-columns: 1fr; }
+  .controls { gap: 0.35rem; }
+  .round { width: 44px; height: 44px; }
+  .round.primary { width: 52px; height: 52px; }
+
+  /* Bigger hit targets for thumbs. */
+  .fav { font-size: 1.35rem; padding: 0.3rem; }
+
+  /* 17 wrapped chips eat five rows on a phone - make it one swipeable strip. */
+  .filters { align-items: baseline; gap: 0.6rem; }
+  .chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 0.2rem;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; }
+  /* Would sit on top of the scrolling chips; the list itself is the count. */
+  .count { display: none; }
 }

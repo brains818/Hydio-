@@ -1,0 +1,16 @@
+{
+  "name": "Hydio — Armenian Radio",
+  "short_name": "Hydio",
+  "description": "Listen to Armenian radio stations live.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0d0f13",
+  "theme_color": "#0d0f13",
+  "categories": ["music", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

@@ -15,10 +15,42 @@ python3 -m http.server 8000
 Then open <http://localhost:8000>.
 
 > Serve it over **http://**, not https://, if you want every station to work.
-> Roughly half of these stations only publish a plain-`http://` Icecast or
-> Shoutcast endpoint, and a page loaded over HTTPS is not allowed to play those
-> (mixed content). The app detects this, marks the affected stations
-> `http only`, and shows a banner explaining it.
+> 22 of the 54 stations only publish a plain-`http://` Icecast or Shoutcast
+> endpoint, and a page loaded over HTTPS is not allowed to play those (mixed
+> content). The app detects this, marks the affected stations `http only`, and
+> shows a banner explaining it. Over `http://` you get all 54; over HTTPS, 32.
+
+## On an iPhone (or any phone)
+
+The app is mobile-first: safe-area aware so the player bar clears the home
+indicator, one card per row, swipeable genre chips, and it installs to the home
+screen (`manifest.json` + apple-touch-icon) so it opens fullscreen without
+Safari chrome.
+
+**Best option — same Wi-Fi, all 54 stations.** On your computer:
+
+```bash
+python3 -m http.server 8000          # in this folder
+ipconfig getifaddr en0               # macOS: your LAN IP, e.g. 192.168.1.24
+hostname -I                          # Linux equivalent
+```
+
+Then open `http://192.168.1.24:8000` in Safari on the phone. Because it's plain
+HTTP, nothing is blocked. Tap **Share → Add to Home Screen** to install it.
+
+**Or host it — 32 stations.** Enable GitHub Pages for this repo (Settings →
+Pages → deploy from branch), and the published `https://…github.io/…` URL works
+from anywhere. The 22 http-only stations will be greyed out there; that's a
+browser rule, not something the app can work around.
+
+Notes for iOS specifically:
+
+- iOS ignores scripted volume changes, so the volume slider is hidden on small
+  screens — use the hardware buttons.
+- Audio keeps playing when you switch apps or lock the phone, and the
+  lock-screen controls show the station name and logo (Media Session).
+- Safari requires a tap before any audio starts, so the app never autoplays on
+  load; after a reload it restores your last station and waits for play.
 
 ## What's in it
 
