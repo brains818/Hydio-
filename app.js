@@ -34,6 +34,7 @@ const playPauseBtn = el("play-pause");
 const prevBtn = el("prev");
 const nextBtn = el("next");
 const favCurrentBtn = el("fav-current");
+const npDirect = el("np-direct");
 const volumeEl = el("volume");
 const muteBtn = el("mute");
 const sleepEl = el("sleep");
@@ -112,6 +113,30 @@ async function load() {
 function playable(station) {
   if (!PAGE_IS_HTTPS) return station.streams;
   return station.streams.filter((u) => u.startsWith("https://"));
+}
+
+/* Best URL to hand to the browser as a plain navigation.
+ *
+ * This is the escape hatch that always works. Mixed-content and CSP rules
+ * govern what a *page* may load as a subresource; neither applies to a
+ * top-level navigation. So opening the raw stream in a new tab plays even the
+ * http-only stations from an HTTPS page, and plays anywhere in-page audio is
+ * blocked outright. HTTPS is still preferred when the station offers it. */
+function directURL(station) {
+  return station.streams.find((u) => u.startsWith("https://")) || station.streams[0];
+}
+
+function openDirectLink(station, label) {
+  const a = document.createElement("a");
+  a.className = "open-direct";
+  a.href = directURL(station);
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  a.textContent = label;
+  a.title = `Open ${station.name}'s stream directly in a new tab - plays even where this page can't`;
+  a.setAttribute("aria-label", `Open ${station.name} stream in a new tab`);
+  a.addEventListener("click", (e) => e.stopPropagation());
+  return a;
 }
 
 const byId = (id) => stations.find((s) => s.id === id);
@@ -274,21 +299,24 @@ function card(station) {
     hint.textContent = "▶";
   }
 
-  actions.append(fav, hint);
+  actions.append(fav, openDirectLink(station, "↗"), hint);
   li.appendChild(actions);
 
   if (blocked) {
-    li.title = "This station only publishes a plain-http stream, which this HTTPS page cannot load.";
-  } else {
-    const start = () => playStation(station.id);
-    li.addEventListener("click", start);
-    li.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        start();
-      }
-    });
+    li.title =
+      "This station only publishes a plain-http stream, which this HTTPS page cannot load in-page. " +
+      "Use ↗ to open it directly - that still plays.";
   }
+
+  // Blocked stations stay selectable: playStation surfaces the ↗ fallback.
+  const start = () => playStation(station.id);
+  li.addEventListener("click", start);
+  li.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      start();
+    }
+  });
 
   return li;
 }
@@ -316,13 +344,19 @@ function playStation(id, streamIdx = 0) {
 
   const urls = playable(station);
   if (urls.length === 0) {
-    setState("No stream this page can load");
+    activeId = id;
+    syncDirectLink(station);
+    npName.textContent = station.name;
+    setState("Blocked here — tap ↗ to play it");
+    favCurrentBtn.disabled = false;
+    syncFavButton();
+    render();
     return;
   }
   if (streamIdx >= urls.length) {
     health[station.id] = "dead";
     writeJSON(STORE.health, health);
-    setState(`All ${urls.length} stream${urls.length > 1 ? "s" : ""} failed`);
+    setState(`All ${urls.length} failed — tap ↗ to play it`);
     render();
     return;
   }
@@ -347,6 +381,7 @@ function playStation(id, streamIdx = 0) {
   prevBtn.disabled = nextBtn.disabled = false;
   favCurrentBtn.disabled = false;
   syncFavButton();
+  syncDirectLink(station);
   updateMediaSession(station);
   render();
 
@@ -387,6 +422,16 @@ function syncFavButton() {
   const on = activeId && favorites.has(activeId);
   favCurrentBtn.classList.toggle("on", !!on);
   favCurrentBtn.textContent = on ? "★" : "☆";
+}
+
+function syncDirectLink(station) {
+  if (!station) {
+    npDirect.hidden = true;
+    return;
+  }
+  npDirect.href = directURL(station);
+  npDirect.title = `Open ${station.name}'s stream directly in a new tab`;
+  npDirect.hidden = false;
 }
 
 function updateMediaSession(station) {
@@ -581,6 +626,7 @@ function restoreLast() {
   prevBtn.disabled = nextBtn.disabled = false;
   favCurrentBtn.disabled = false;
   syncFavButton();
+  syncDirectLink(station);
   render();
 }
 

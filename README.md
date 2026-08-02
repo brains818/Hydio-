@@ -56,6 +56,11 @@ Notes for iOS specifically:
 
 - **Auto-failover** — most stations have 2–4 known endpoints. If one errors out
   or doesn't start within 9 seconds, the player moves to the next one by itself.
+- **↗ direct play** — every station card has a ↗ link that opens the raw stream
+  in a new tab. Mixed-content and CSP rules govern what a *page* may load as a
+  subresource; neither applies to a top-level navigation. So ↗ plays all 54
+  stations from any host, including the http-only ones on an HTTPS page and
+  anywhere in-page audio is blocked outright.
 - **Search** over station name, Armenian name, frequency, city and genre (`/`
   focuses the box).
 - **Genre filters** derived from the data, plus a Favorites filter.

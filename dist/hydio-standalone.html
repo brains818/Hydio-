@@ -278,7 +278,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 0.75rem 1.25rem 2rem; }
 
 .card-actions { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; }
 
-.fav {
+.fav, .open-direct {
   background: none;
   border: none;
   color: var(--muted);
@@ -286,8 +286,16 @@ main { max-width: 1200px; margin: 0 auto; padding: 0.75rem 1.25rem 2rem; }
   cursor: pointer;
   line-height: 1;
   padding: 0.1rem;
+  text-decoration: none;
 }
 .fav.on { color: var(--am-orange); }
+.open-direct { font-size: 0.95rem; }
+.open-direct:hover, .open-direct:focus-visible { color: var(--am-orange); }
+
+/* The player-bar variant reuses .round, which sets display:grid - so the
+   hidden state needs a selector that outranks it. */
+a.round { text-decoration: none; }
+#np-direct[hidden] { display: none; }
 
 .play-hint { font-size: 1rem; color: var(--muted); }
 .station.active .play-hint { color: var(--am-orange); }
@@ -423,6 +431,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 0.75rem 1.25rem 2rem; }
 
   /* Bigger hit targets for thumbs. */
   .fav { font-size: 1.35rem; padding: 0.3rem; }
+  .open-direct { font-size: 1.2rem; padding: 0.3rem; }
 
   /* 17 wrapped chips eat five rows on a phone - make it one swipeable strip. */
   .filters { align-items: baseline; gap: 0.6rem; }
@@ -469,9 +478,10 @@ main { max-width: 1200px; margin: 0 auto; padding: 0.75rem 1.25rem 2rem; }
   <main>
     <p id="status" class="status" role="status"></p>
     <p id="mixed-warning" class="banner" hidden>
-      This page is served over <strong>HTTPS</strong>, so browsers block stations that only offer a plain
-      <code>http://</code> stream. Those are marked <span class="pill pill-warn">http only</span> — open the app over
-      <code>http://</code> (e.g. a local server) to play them.
+      This page is served over <strong>HTTPS</strong>, so it can't play stations that only offer a plain
+      <code>http://</code> stream in-page. Those are marked <span class="pill pill-warn">http only</span>.
+      <strong>Tap ↗ on any station to play it anyway</strong> — that opens the stream directly, which isn't
+      subject to the same restriction. Serving the app over <code>http://</code> makes them all play in-page.
     </p>
     <ul id="stations" class="stations"></ul>
     <p id="empty" class="empty" hidden>No stations match that search.</p>
@@ -491,6 +501,10 @@ main { max-width: 1200px; margin: 0 auto; padding: 0.75rem 1.25rem 2rem; }
       <button id="play-pause" class="round primary" title="Play / pause (space)" disabled>▶</button>
       <button id="next" class="round" title="Next station (→)" disabled>⏭</button>
       <button id="fav-current" class="round" title="Favorite this station (f)" disabled>☆</button>
+      <!-- Always-works fallback: a top-level navigation isn't subject to
+           mixed-content or CSP rules the way an in-page <audio> load is. -->
+      <a id="np-direct" class="round" target="_blank" rel="noopener noreferrer" hidden
+         title="Open this stream directly in a new tab">↗</a>
     </div>
 
     <div class="extras">
@@ -554,6 +568,7 @@ const playPauseBtn = el("play-pause");
 const prevBtn = el("prev");
 const nextBtn = el("next");
 const favCurrentBtn = el("fav-current");
+const npDirect = el("np-direct");
 const volumeEl = el("volume");
 const muteBtn = el("mute");
 const sleepEl = el("sleep");
@@ -632,6 +647,30 @@ async function load() {
 function playable(station) {
   if (!PAGE_IS_HTTPS) return station.streams;
   return station.streams.filter((u) => u.startsWith("https://"));
+}
+
+/* Best URL to hand to the browser as a plain navigation.
+ *
+ * This is the escape hatch that always works. Mixed-content and CSP rules
+ * govern what a *page* may load as a subresource; neither applies to a
+ * top-level navigation. So opening the raw stream in a new tab plays even the
+ * http-only stations from an HTTPS page, and plays anywhere in-page audio is
+ * blocked outright. HTTPS is still preferred when the station offers it. */
+function directURL(station) {
+  return station.streams.find((u) => u.startsWith("https://")) || station.streams[0];
+}
+
+function openDirectLink(station, label) {
+  const a = document.createElement("a");
+  a.className = "open-direct";
+  a.href = directURL(station);
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  a.textContent = label;
+  a.title = `Open ${station.name}'s stream directly in a new tab - plays even where this page can't`;
+  a.setAttribute("aria-label", `Open ${station.name} stream in a new tab`);
+  a.addEventListener("click", (e) => e.stopPropagation());
+  return a;
 }
 
 const byId = (id) => stations.find((s) => s.id === id);
@@ -794,21 +833,24 @@ function card(station) {
     hint.textContent = "▶";
   }
 
-  actions.append(fav, hint);
+  actions.append(fav, openDirectLink(station, "↗"), hint);
   li.appendChild(actions);
 
   if (blocked) {
-    li.title = "This station only publishes a plain-http stream, which this HTTPS page cannot load.";
-  } else {
-    const start = () => playStation(station.id);
-    li.addEventListener("click", start);
-    li.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        start();
-      }
-    });
+    li.title =
+      "This station only publishes a plain-http stream, which this HTTPS page cannot load in-page. " +
+      "Use ↗ to open it directly - that still plays.";
   }
+
+  // Blocked stations stay selectable: playStation surfaces the ↗ fallback.
+  const start = () => playStation(station.id);
+  li.addEventListener("click", start);
+  li.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      start();
+    }
+  });
 
   return li;
 }
@@ -836,13 +878,19 @@ function playStation(id, streamIdx = 0) {
 
   const urls = playable(station);
   if (urls.length === 0) {
-    setState("No stream this page can load");
+    activeId = id;
+    syncDirectLink(station);
+    npName.textContent = station.name;
+    setState("Blocked here — tap ↗ to play it");
+    favCurrentBtn.disabled = false;
+    syncFavButton();
+    render();
     return;
   }
   if (streamIdx >= urls.length) {
     health[station.id] = "dead";
     writeJSON(STORE.health, health);
-    setState(`All ${urls.length} stream${urls.length > 1 ? "s" : ""} failed`);
+    setState(`All ${urls.length} failed — tap ↗ to play it`);
     render();
     return;
   }
@@ -867,6 +915,7 @@ function playStation(id, streamIdx = 0) {
   prevBtn.disabled = nextBtn.disabled = false;
   favCurrentBtn.disabled = false;
   syncFavButton();
+  syncDirectLink(station);
   updateMediaSession(station);
   render();
 
@@ -907,6 +956,16 @@ function syncFavButton() {
   const on = activeId && favorites.has(activeId);
   favCurrentBtn.classList.toggle("on", !!on);
   favCurrentBtn.textContent = on ? "★" : "☆";
+}
+
+function syncDirectLink(station) {
+  if (!station) {
+    npDirect.hidden = true;
+    return;
+  }
+  npDirect.href = directURL(station);
+  npDirect.title = `Open ${station.name}'s stream directly in a new tab`;
+  npDirect.hidden = false;
 }
 
 function updateMediaSession(station) {
@@ -1101,6 +1160,7 @@ function restoreLast() {
   prevBtn.disabled = nextBtn.disabled = false;
   favCurrentBtn.disabled = false;
   syncFavButton();
+  syncDirectLink(station);
   render();
 }
 

@@ -260,7 +260,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 0.75rem 1.25rem 2rem; }
 
 .card-actions { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; }
 
-.fav {
+.fav, .open-direct {
   background: none;
   border: none;
   color: var(--muted);
@@ -268,8 +268,16 @@ main { max-width: 1200px; margin: 0 auto; padding: 0.75rem 1.25rem 2rem; }
   cursor: pointer;
   line-height: 1;
   padding: 0.1rem;
+  text-decoration: none;
 }
 .fav.on { color: var(--am-orange); }
+.open-direct { font-size: 0.95rem; }
+.open-direct:hover, .open-direct:focus-visible { color: var(--am-orange); }
+
+/* The player-bar variant reuses .round, which sets display:grid - so the
+   hidden state needs a selector that outranks it. */
+a.round { text-decoration: none; }
+#np-direct[hidden] { display: none; }
 
 .play-hint { font-size: 1rem; color: var(--muted); }
 .station.active .play-hint { color: var(--am-orange); }
@@ -405,6 +413,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 0.75rem 1.25rem 2rem; }
 
   /* Bigger hit targets for thumbs. */
   .fav { font-size: 1.35rem; padding: 0.3rem; }
+  .open-direct { font-size: 1.2rem; padding: 0.3rem; }
 
   /* 17 wrapped chips eat five rows on a phone - make it one swipeable strip. */
   .filters { align-items: baseline; gap: 0.6rem; }
