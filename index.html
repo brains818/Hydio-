@@ -2,35 +2,111 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Hydio - Armenian Radio</title>
+  <!-- viewport-fit=cover is what makes env(safe-area-inset-*) non-zero on iPhone,
+       so the fixed player bar can clear the home indicator. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="Hydio — listen to Armenian radio stations live: Public Radio of Armenia, Radio Van, Lav Radio, Kiss FM, Vem Radio and more." />
+  <meta name="theme-color" content="#0d0f13" />
+  <title>Hydio — Armenian Radio</title>
+
+  <!-- Add to Home Screen (iOS + Android) -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Hydio" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" href="icons/icon-192.png" />
+
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header class="app-header">
-    <h1>🇦🇲 Hydio <span>Armenian Radio</span></h1>
-    <input id="search" type="search" placeholder="Search stations..." autocomplete="off" />
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <span class="stripe red"></span><span class="stripe blue"></span><span class="stripe orange"></span>
+      </span>
+      <div class="brand-text">
+        <h1>Hydio</h1>
+        <p>Armenian radio, live</p>
+      </div>
+    </div>
+
+    <div class="header-tools">
+      <div class="search-wrap">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input id="search" type="search" placeholder="Search stations, genres, cities…  (press /)" autocomplete="off" aria-label="Search stations" />
+      </div>
+      <button id="show-links" class="ghost-btn" title="Show every stream URL as plain text you can tap or long-press to copy">Stream links</button>
+      <button id="check-all" class="ghost-btn" title="Probe every stream from your browser and mark which ones are reachable">Check streams</button>
+    </div>
   </header>
 
+  <nav class="filters" aria-label="Filters">
+    <div id="chips" class="chips"></div>
+    <span id="count" class="count"></span>
+  </nav>
+
   <main>
-    <p id="status" class="status"></p>
+    <p id="status" class="status" role="status"></p>
+    <p id="mixed-warning" class="banner" hidden>
+      This page is served over <strong>HTTPS</strong>, so it can't play stations that only offer a plain
+      <code>http://</code> stream in-page. Those are marked <span class="pill pill-warn">http only</span>.
+      <strong>Tap ↗ on any station to play it anyway</strong> — that opens the stream directly, which isn't
+      subject to the same restriction. Serving the app over <code>http://</code> makes them all play in-page.
+    </p>
+    <section id="links-panel" class="links-panel" hidden>
+      <p class="links-intro">
+        Every stream URL in plain text. Tap one to play it in the browser, or long-press to copy it
+        and paste it into Safari, VLC, or any player.
+      </p>
+      <ul id="links-list" class="links-list"></ul>
+    </section>
+
     <ul id="stations" class="stations"></ul>
+    <p id="empty" class="empty" hidden>No stations match that search.</p>
   </main>
 
-  <footer class="player-bar">
-    <div class="now-playing">
-      <span id="now-playing-name">Select a station</span>
-      <span id="now-playing-state" class="state"></span>
+  <footer class="player-bar" aria-label="Player">
+    <div class="np">
+      <div id="np-logo" class="np-logo" aria-hidden="true"></div>
+      <div class="np-text">
+        <span id="np-name">Select a station</span>
+        <span id="np-state" class="state">—</span>
+      </div>
     </div>
+
     <div class="controls">
-      <button id="play-pause" disabled>▶</button>
-      <label class="volume">
-        🔊
-        <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" />
+      <button id="prev" class="round" title="Previous station (←)" disabled>⏮</button>
+      <button id="play-pause" class="round primary" title="Play / pause (space)" disabled>▶</button>
+      <button id="next" class="round" title="Next station (→)" disabled>⏭</button>
+      <button id="fav-current" class="round" title="Favorite this station (f)" disabled>☆</button>
+      <!-- Always-works fallback: a top-level navigation isn't subject to
+           mixed-content or CSP rules the way an in-page <audio> load is. -->
+      <a id="np-direct" class="round" target="_blank" rel="noopener noreferrer" hidden
+         title="Open this stream directly in a new tab">↗</a>
+    </div>
+
+    <div class="extras">
+      <label class="volume" title="Volume">
+        <button id="mute" class="icon-btn" aria-label="Mute">🔊</button>
+        <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume" />
+      </label>
+      <label class="sleep" title="Sleep timer">
+        <span aria-hidden="true">⏱</span>
+        <select id="sleep" aria-label="Sleep timer">
+          <option value="0">Off</option>
+          <option value="15">15 min</option>
+          <option value="30">30 min</option>
+          <option value="60">60 min</option>
+          <option value="120">2 h</option>
+        </select>
       </label>
     </div>
   </footer>
 
+  <!-- No crossorigin attribute on purpose: most of these Icecast servers send no
+       CORS headers, and requesting CORS mode would make them fail to load. -->
   <audio id="audio" preload="none"></audio>
   <script src="app.js"></script>
 </body>

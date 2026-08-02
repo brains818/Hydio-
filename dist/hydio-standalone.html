@@ -1,0 +1,1311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+  <!-- viewport-fit=cover is what makes env(safe-area-inset-*) non-zero on iPhone,
+       so the fixed player bar can clear the home indicator. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="Hydio — listen to Armenian radio stations live: Public Radio of Armenia, Radio Van, Lav Radio, Kiss FM, Vem Radio and more." />
+  <meta name="theme-color" content="#0d0f13" />
+  <title>Hydio — Armenian Radio</title>
+
+  <!-- Add to Home Screen (iOS + Android) -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Hydio" />
+
+<style>
+:root {
+  --am-red: #d90012;
+  --am-blue: #0033a0;
+  --am-orange: #f2a800;
+
+  --bg: #0d0f13;
+  --bg-soft: #14171d;
+  --panel: #191d25;
+  --panel-2: #1f2430;
+  --line: #2a303b;
+  --text: #eef1f5;
+  --muted: #98a1af;
+
+  --ok: #3ddc84;
+  --dead: #ff6b6b;
+
+  --radius: 14px;
+  --bar-h: 78px;
+
+  /* Zero everywhere except notched iPhones, where viewport-fit=cover fills these in. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+* { box-sizing: border-box; }
+
+/* Deliberately no `height: 100%` here: it would clip body's bottom padding out
+   of the scroll extent, leaving the last card stuck under the fixed player bar.
+   The background gradient still covers the viewport via background propagation. */
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Armenian", sans-serif;
+  background:
+    radial-gradient(1100px 500px at 12% -10%, rgba(217, 0, 18, 0.16), transparent 60%),
+    radial-gradient(900px 460px at 88% -6%, rgba(0, 51, 160, 0.20), transparent 62%),
+    var(--bg);
+  color: var(--text);
+  padding-bottom: calc(var(--bar-h) + 16px + var(--safe-bottom));
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  /* Stop iOS from rubber-banding the whole page behind the fixed player bar. */
+  overscroll-behavior-y: none;
+}
+
+/* ---------- header ---------- */
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: calc(1.1rem + var(--safe-top)) calc(1.25rem + var(--safe-right)) 1.1rem
+    calc(1.25rem + var(--safe-left));
+  border-bottom: 1px solid var(--line);
+  background: rgba(13, 15, 19, 0.72);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.brand { display: flex; align-items: center; gap: 0.8rem; }
+
+.brand-mark {
+  display: flex;
+  flex-direction: column;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+.stripe { flex: 1; }
+.stripe.red { background: var(--am-red); }
+.stripe.blue { background: var(--am-blue); }
+.stripe.orange { background: var(--am-orange); }
+
+.brand-text h1 {
+  margin: 0;
+  font-size: 1.3rem;
+  letter-spacing: 0.01em;
+}
+.brand-text p {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: 1 1 320px;
+  justify-content: flex-end;
+}
+
+.search-wrap { position: relative; flex: 1 1 260px; max-width: 420px; }
+.search-icon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: 1.05rem;
+  pointer-events: none;
+}
+#search {
+  width: 100%;
+  padding: 0.6rem 0.9rem 0.6rem 2.1rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--text);
+  font-size: 0.92rem;
+}
+#search:focus { outline: 2px solid var(--am-orange); outline-offset: 1px; }
+
+.ghost-btn {
+  padding: 0.55rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--text);
+  font-size: 0.85rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ghost-btn:hover { border-color: var(--am-orange); }
+.ghost-btn[disabled] { opacity: 0.6; cursor: progress; }
+
+/* ---------- filters ---------- */
+
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0.9rem 1.25rem 0.2rem;
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; flex: 1; }
+
+.chip {
+  padding: 0.32rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+  text-transform: capitalize;
+}
+.chip:hover { color: var(--text); border-color: #3a424f; }
+.chip.on {
+  background: var(--am-red);
+  border-color: var(--am-red);
+  color: #fff;
+}
+
+.count { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+
+/* ---------- main ---------- */
+
+main { max-width: 1200px; margin: 0 auto; padding: 0.75rem 1.25rem 2rem; }
+
+.status { color: var(--muted); min-height: 1.2em; margin: 0.4rem 0; font-size: 0.9rem; }
+
+.banner {
+  border: 1px solid #4a3a12;
+  background: #241d0d;
+  color: #f0dfae;
+  padding: 0.7rem 0.9rem;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+.banner code { background: rgba(255, 255, 255, 0.08); padding: 0 0.25rem; border-radius: 4px; }
+
+.empty { color: var(--muted); text-align: center; padding: 2rem 0; }
+
+/* ---------- raw stream links ---------- */
+
+.links-intro { color: var(--muted); font-size: 0.88rem; line-height: 1.5; margin: 0.6rem 0 1rem; }
+
+.links-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
+
+.links-list li {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.7rem 0.85rem;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.links-name { font-weight: 600; font-size: 0.9rem; }
+
+.links-url {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  color: #7fb2ff;
+  /* Long URLs must wrap rather than push the page sideways. */
+  overflow-wrap: anywhere;
+  /* Comfortable long-press target on a phone. */
+  padding: 0.2rem 0;
+}
+.links-url:hover, .links-url:focus-visible { color: var(--am-orange); }
+
+.stations {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+  gap: 0.8rem;
+}
+/* display:grid would otherwise beat the hidden attribute's UA display:none. */
+#stations[hidden] { display: none; }
+
+.station {
+  position: relative;
+  background: linear-gradient(180deg, var(--panel), var(--panel-2));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.85rem;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  transition: border-color 0.15s, transform 0.08s, box-shadow 0.15s;
+}
+.station:hover { border-color: #3d4553; transform: translateY(-1px); }
+.station:active { transform: translateY(0); }
+.station.active {
+  border-color: var(--am-red);
+  box-shadow: 0 0 0 1px var(--am-red), 0 8px 26px rgba(217, 0, 18, 0.18);
+}
+
+.logo {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  background: #0e1116;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--am-orange);
+}
+.logo img { width: 100%; height: 100%; object-fit: cover; }
+
+.meta { min-width: 0; }
+.name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sub {
+  font-size: 0.76rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 0.15rem;
+}
+.pills { display: flex; gap: 0.3rem; margin-top: 0.35rem; flex-wrap: wrap; }
+.pill {
+  font-size: 0.65rem;
+  padding: 0.1rem 0.42rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.pill-warn { border-color: #6b5518; color: #e8c976; }
+.pill-chk { border-color: #2c4a7a; color: #8fb6ee; }
+.pill-ok { border-color: #1f6b3f; color: var(--ok); }
+.pill-dead { border-color: #6b2626; color: var(--dead); }
+
+.card-actions { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; }
+
+.fav, .open-direct {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0.1rem;
+  text-decoration: none;
+}
+.fav.on { color: var(--am-orange); }
+.open-direct { font-size: 0.95rem; }
+.open-direct:hover, .open-direct:focus-visible { color: var(--am-orange); }
+
+/* The player-bar variant reuses .round, which sets display:grid - so the
+   hidden state needs a selector that outranks it. */
+a.round { text-decoration: none; }
+#np-direct[hidden] { display: none; }
+
+.play-hint { font-size: 1rem; color: var(--muted); }
+.station.active .play-hint { color: var(--am-orange); }
+
+/* animated bars for the active + playing card */
+.bars { display: flex; align-items: flex-end; gap: 2px; height: 14px; }
+.bars i {
+  width: 3px;
+  background: var(--am-orange);
+  border-radius: 1px;
+  animation: bounce 0.9s ease-in-out infinite;
+}
+.bars i:nth-child(2) { animation-delay: 0.15s; }
+.bars i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes bounce {
+  0%, 100% { height: 4px; }
+  50% { height: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bars i { animation: none; height: 10px; }
+  .station { transition: none; }
+}
+
+/* ---------- player bar ---------- */
+
+.player-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  min-height: var(--bar-h);
+  background: rgba(20, 23, 29, 0.94);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--line);
+  /* Clear the iPhone home indicator. */
+  padding: 0.7rem calc(1.25rem + var(--safe-right)) calc(0.7rem + var(--safe-bottom))
+    calc(1.25rem + var(--safe-left));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  z-index: 30;
+}
+
+.np { display: flex; align-items: center; gap: 0.7rem; min-width: 0; flex: 1 1 200px; }
+.np-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+  background: #0e1116;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--am-orange);
+  font-weight: 700;
+}
+.np-logo img { width: 100%; height: 100%; object-fit: cover; }
+.np-text { display: flex; flex-direction: column; min-width: 0; }
+#np-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.state { font-size: 0.76rem; color: var(--muted); }
+
+.controls { display: flex; align-items: center; gap: 0.45rem; }
+
+.round {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 0.95rem;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.round:hover:not(:disabled) { border-color: var(--am-orange); }
+.round.primary {
+  width: 48px;
+  height: 48px;
+  background: var(--am-red);
+  border-color: var(--am-red);
+  color: #fff;
+  font-size: 1.15rem;
+}
+.round:disabled { opacity: 0.4; cursor: not-allowed; }
+#fav-current.on { color: var(--am-orange); }
+
+.extras { display: flex; align-items: center; gap: 1rem; flex: 0 1 auto; }
+
+.volume, .sleep { display: flex; align-items: center; gap: 0.4rem; color: var(--muted); }
+.icon-btn { background: none; border: none; color: var(--muted); font-size: 1rem; cursor: pointer; padding: 0; }
+#volume { width: 100px; accent-color: var(--am-red); }
+#sleep {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.25rem 0.4rem;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 720px) {
+  /* iOS has hardware volume and no scriptable audio.volume, so the slider and
+     the sleep dropdown are dead weight on a phone. */
+  .extras { display: none; }
+
+  .player-bar {
+    padding: 0.6rem calc(0.9rem + var(--safe-right)) calc(0.6rem + var(--safe-bottom))
+      calc(0.9rem + var(--safe-left));
+  }
+  .app-header {
+    padding: calc(0.9rem + var(--safe-top)) calc(0.9rem + var(--safe-right)) 0.9rem
+      calc(0.9rem + var(--safe-left));
+  }
+  .filters { padding: 0.8rem calc(0.9rem + var(--safe-right)) 0 calc(0.9rem + var(--safe-left)); }
+  main { padding: 0.5rem calc(0.9rem + var(--safe-right)) 2rem calc(0.9rem + var(--safe-left)); }
+
+  /* Anything under 16px makes iOS Safari zoom the page when the field is focused. */
+  #search { font-size: 16px; }
+
+  .stations { grid-template-columns: 1fr; }
+  .controls { gap: 0.35rem; }
+  .round { width: 44px; height: 44px; }
+  .round.primary { width: 52px; height: 52px; }
+
+  /* Bigger hit targets for thumbs. */
+  .fav { font-size: 1.35rem; padding: 0.3rem; }
+  .open-direct { font-size: 1.2rem; padding: 0.3rem; }
+
+  /* 17 wrapped chips eat five rows on a phone - make it one swipeable strip. */
+  .filters { align-items: baseline; gap: 0.6rem; }
+  .chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 0.2rem;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; }
+  /* Would sit on top of the scrolling chips; the list itself is the count. */
+  .count { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="app-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <span class="stripe red"></span><span class="stripe blue"></span><span class="stripe orange"></span>
+      </span>
+      <div class="brand-text">
+        <h1>Hydio</h1>
+        <p>Armenian radio, live</p>
+      </div>
+    </div>
+
+    <div class="header-tools">
+      <div class="search-wrap">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input id="search" type="search" placeholder="Search stations, genres, cities…  (press /)" autocomplete="off" aria-label="Search stations" />
+      </div>
+      <button id="show-links" class="ghost-btn" title="Show every stream URL as plain text you can tap or long-press to copy">Stream links</button>
+      <button id="check-all" class="ghost-btn" title="Probe every stream from your browser and mark which ones are reachable">Check streams</button>
+    </div>
+  </header>
+
+  <nav class="filters" aria-label="Filters">
+    <div id="chips" class="chips"></div>
+    <span id="count" class="count"></span>
+  </nav>
+
+  <main>
+    <p id="status" class="status" role="status"></p>
+    <p id="mixed-warning" class="banner" hidden>
+      This page is served over <strong>HTTPS</strong>, so it can't play stations that only offer a plain
+      <code>http://</code> stream in-page. Those are marked <span class="pill pill-warn">http only</span>.
+      <strong>Tap ↗ on any station to play it anyway</strong> — that opens the stream directly, which isn't
+      subject to the same restriction. Serving the app over <code>http://</code> makes them all play in-page.
+    </p>
+    <section id="links-panel" class="links-panel" hidden>
+      <p class="links-intro">
+        Every stream URL in plain text. Tap one to play it in the browser, or long-press to copy it
+        and paste it into Safari, VLC, or any player.
+      </p>
+      <ul id="links-list" class="links-list"></ul>
+    </section>
+
+    <ul id="stations" class="stations"></ul>
+    <p id="empty" class="empty" hidden>No stations match that search.</p>
+  </main>
+
+  <footer class="player-bar" aria-label="Player">
+    <div class="np">
+      <div id="np-logo" class="np-logo" aria-hidden="true"></div>
+      <div class="np-text">
+        <span id="np-name">Select a station</span>
+        <span id="np-state" class="state">—</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="prev" class="round" title="Previous station (←)" disabled>⏮</button>
+      <button id="play-pause" class="round primary" title="Play / pause (space)" disabled>▶</button>
+      <button id="next" class="round" title="Next station (→)" disabled>⏭</button>
+      <button id="fav-current" class="round" title="Favorite this station (f)" disabled>☆</button>
+      <!-- Always-works fallback: a top-level navigation isn't subject to
+           mixed-content or CSP rules the way an in-page <audio> load is. -->
+      <a id="np-direct" class="round" target="_blank" rel="noopener noreferrer" hidden
+         title="Open this stream directly in a new tab">↗</a>
+    </div>
+
+    <div class="extras">
+      <label class="volume" title="Volume">
+        <button id="mute" class="icon-btn" aria-label="Mute">🔊</button>
+        <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume" />
+      </label>
+      <label class="sleep" title="Sleep timer">
+        <span aria-hidden="true">⏱</span>
+        <select id="sleep" aria-label="Sleep timer">
+          <option value="0">Off</option>
+          <option value="15">15 min</option>
+          <option value="30">30 min</option>
+          <option value="60">60 min</option>
+          <option value="120">2 h</option>
+        </select>
+      </label>
+    </div>
+  </footer>
+
+  <!-- No crossorigin attribute on purpose: most of these Icecast servers send no
+       CORS headers, and requesting CORS mode would make them fail to load. -->
+  <audio id="audio" preload="none"></audio>
+
+<script>window.HYDIO_STATIONS = {"updated":"2026-08-02","note":"Streams are ordered best-first. `checked: true` means the station's primary URL comes from a curated one-working-stream-per-station list rather than a raw directory scrape. No stream.pcradio.ru endpoints are used: those are app-gated (session token) and do not play in a browser.","sources":["junguler/m3u-radio-music-playlists keep_one (curated, checked)","radiostationslive.com","live-radio-24.com","raddio.net","live-onlineradio.net","oi-radio","radio-volna"],"stations":[{"id":"public-radio-armenia","name":"Public Radio of Armenia","nameHy":"Հանրային ռադիո","freq":"107.7 FM","city":"Yerevan","tags":["news","talk","public","culture"],"lang":"hy","checked":true,"homepage":"https://hy.armradio.am/","logo":"https://radiostationslive.com/uploads/2024/01/42836.v15.png","streams":["http://178.160.193.131:8000/stream","http://31.7.166.59:8000/stream","http://37.252.79.131:8000/stream","http://163.172.7.166:8052/stream"]},{"id":"radio-van","name":"Radio Van","nameHy":"Ռադիո Վան","freq":"103.0 FM","city":"Yerevan","tags":["music","pop","armenian"],"lang":"hy","checked":true,"homepage":"https://radiovan.fm/","logo":"https://radiostationslive.com/uploads/2024/01/42832.v8.png","streams":["http://media.radiovan.am:8000/64_stereo","http://media.radiovan.am:8000/96_stereo"]},{"id":"radio-hay","name":"Radio Hay","nameHy":"Ռադիո Հայ","freq":"104.1 FM","city":"Yerevan","tags":["music","armenian","pop"],"lang":"hy","checked":true,"homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/42894.v7.png","streams":["http://14678.cloudrad.io:9440/live","http://51.158.21.33:8000/radiohay"]},{"id":"radio-aurora","name":"Radio Aurora","nameHy":"Ռադիո Ավրորա","freq":"100.7 FM","city":"Yerevan","tags":["music","pop","armenian"],"lang":"hy","checked":true,"homepage":"https://radioaurora.am/","logo":"https://radiostationslive.com/uploads/2024/01/42839.v5.png","streams":["https://am.radioaurora.am/al.mp3","http://am.radioaurora.am:8010/al.mp3","http://stream.radioaurora.am:8050/"]},{"id":"kiss-fm","name":"Kiss FM Armenia","freq":"","city":"Yerevan","tags":["music","dance","pop"],"lang":"hy","checked":true,"homepage":"https://kissfm.am/","logo":"https://radiostationslive.com/uploads/2024/01/80608.v4.png","streams":["https://am.radioaurora.am/kiss.aac","http://stream.kissfm.am:8010/kissfm.mp3"]},{"id":"radio-jazz-fm","name":"Radio Jazz FM","freq":"","city":"Yerevan","tags":["jazz","music"],"lang":"hy","checked":true,"homepage":"https://radioaurora.am/","logo":"https://radiostationslive.com/uploads/2024/01/72212.v6.png","streams":["https://am.radioaurora.am/jz"]},{"id":"lav-radio","name":"Lav Radio","nameHy":"Լավ Ռադիո","freq":"106.9 FM","city":"Yerevan","tags":["music","armenian","pop"],"lang":"hy","checked":true,"homepage":"https://lavradio.am/","logo":"https://radiostationslive.com/uploads/2024/01/42870.v13.png","streams":["https://eu.stream4cast.com/proxy/lavradio/stream","http://s7.voscast.com:10196/","http://163.172.7.220:8000/stream"]},{"id":"lav-radio-mix","name":"Lav Radio Mix","freq":"","city":"Yerevan","tags":["music","mix","pop"],"lang":"hy","checked":true,"homepage":"https://lavradio.am/","logo":"","streams":["https://eu.stream4cast.com/proxy/lavradiomix/stream","http://163.172.7.220:8006/stream"]},{"id":"mfm-music-radio","name":"MFM Music Radio","freq":"","city":"Yerevan","tags":["music","pop","hits"],"lang":"hy","checked":true,"homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/64026.v8.png","streams":["https://eu.stream4cast.com/proxy/mfmradio/stream","http://163.172.7.220:8012/stream"]},{"id":"mfm-kaiser","name":"MFM Music Radio — Kaiser","freq":"","city":"Yerevan","tags":["music","rock"],"lang":"hy","homepage":"","logo":"","streams":["http://eu.stream4cast.com:8023/"]},{"id":"xfm-radio","name":"Radio XFM","freq":"","city":"Yerevan","tags":["music","rock","alternative"],"lang":"hy","checked":true,"homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/91668.v7.png","streams":["https://eu.stream4cast.com/proxy/xfmradio/stream","http://eu.stream4cast.com:8050/stream"]},{"id":"radio-energy","name":"Radio Energy Yerevan","freq":"","city":"Yerevan","tags":["music","dance","hits"],"lang":"hy","checked":true,"homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/91669.v7.png","streams":["https://eu.stream4cast.com/proxy/energyfm/stream"]},{"id":"yerevan-fm","name":"Yerevan FM","freq":"101.9 FM","city":"Yerevan","tags":["music","pop","armenian"],"lang":"hy","checked":true,"homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/98691.v4.png","streams":["https://eu1.stream4cast.com/proxy/arradioi/stream","http://199.195.194.92:8029/stream.mp3"]},{"id":"vem-radio","name":"Vem Radio","nameHy":"Վեմ Ռադիո","freq":"91.1 FM","city":"Yerevan","tags":["talk","music","armenian"],"lang":"hy","checked":true,"homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/53447.v12.png","streams":["https://eu1.stream4cast.com/proxy/vemradio/stream","http://37.157.217.141:8000/live","http://93.94.223.140:8000/live"]},{"id":"radio-marshall","name":"Radio Marshall","freq":"103.5 FM","city":"Yerevan","tags":["music","pop"],"lang":"hy","checked":true,"homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/99190.v2.png","streams":["http://eu.stream4cast.com:8030/stream","http://eu.stream4cast.com:8030/stream.mp3","http://163.172.7.220:8030/stream.mp3"]},{"id":"radio-fama","name":"Radio Fama","freq":"","city":"Yerevan","tags":["music","armenian"],"lang":"hy","checked":true,"homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/42961.v8.png","streams":["https://eu.stream4cast.com/proxy/rmirzakh/stream","http://eu.stream4cast.com:8036/stream/"]},{"id":"radio-jan","name":"Radio Jan","freq":"90.7 FM","city":"Yerevan","tags":["music","armenian","pop"],"lang":"hy","checked":true,"homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/72193.v7.png","streams":["http://s7.voscast.com:10258/","http://streams4.museter.com:8216/"]},{"id":"radio-yan","name":"Radio Yan","freq":"90.1 FM","city":"Yerevan","tags":["music","armenian"],"lang":"hy","checked":true,"homepage":"https://radioyan.am/","logo":"https://radiostationslive.com/uploads/2024/01/42879.v19.png","streams":["http://83.169.36.75:8000/stream","http://stream.radioyan.am:8000/"]},{"id":"radio-yan-patriotic","name":"Radio Yan — Patriotic","freq":"","city":"Yerevan","tags":["armenian","folk","patriotic"],"lang":"hy","checked":true,"homepage":"https://radioyan.am/","logo":"","streams":["http://83.169.36.75:8001/stream"]},{"id":"radio-yan-greek","name":"Radio Yan — Greek","freq":"","city":"Yerevan","tags":["music","greek"],"lang":"el","checked":true,"homepage":"https://radioyan.am/","logo":"","streams":["http://83.169.36.75:8002/stream"]},{"id":"radio-yeraz","name":"Radio Yeraz","nameHy":"Ռադիո Երազ","freq":"","city":"Yerevan","tags":["music","armenian"],"lang":"hy","checked":true,"homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/42878.v7.png","streams":["http://149.255.60.194:8008/stream","http://149.255.59.164:8008/64"]},{"id":"lratvakan","name":"Lratvakan Radio","nameHy":"Լրատվական ռադիո","freq":"106.5 FM","city":"Yerevan","tags":["news","talk"],"lang":"hy","checked":true,"homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/72211.v6.png","streams":["http://212.34.233.78:8000/live"]},{"id":"impuls-radio","name":"Impuls Radio","nameHy":"Ռադիո Իմպուլս","freq":"","city":"Yerevan","tags":["folk","music"],"lang":"ru","checked":true,"homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/42890.v4.png","streams":["http://212.34.233.78:8005/music"]},{"id":"im-radio","name":"Im Radio","nameHy":"Իմ Ռադիո","freq":"103.8 FM","city":"Yerevan","tags":["music","armenian"],"lang":"hy","homepage":"","logo":"","streams":["http://37.252.79.131:8003/stream"]},{"id":"radio-menq","name":"Radio Menq","nameHy":"Ռադիո Մենք","freq":"","city":"Yerevan","tags":["music","armenian","talk"],"lang":"hy","homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/50895.v2.png","streams":["http://109.68.120.226:8000/menq128","http://109.68.120.226:8000/menq96"]},{"id":"radio-mariam","name":"Radio Mariam","nameHy":"Ռադիո Մարիամ","freq":"","city":"Yerevan","tags":["christian","talk"],"lang":"hy","checked":true,"homepage":"https://radiomariam.am/","logo":"https://radiostationslive.com/uploads/2024/01/43013.v9.png","streams":["https://live.radiomariam.am/RadioMariam","http://5.104.110.5:8000/RadioMariam","http://195.88.66.131:8000/RadioMariam"]},{"id":"radio-avol","name":"Radio Avol","freq":"","city":"Yerevan","tags":["music","armenian"],"lang":"hy","homepage":"","logo":"","streams":["http://64.150.176.42:8045/stream"]},{"id":"radio-mix","name":"Radio Mix","freq":"","city":"Yerevan","tags":["music","mix"],"lang":"hy","homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/71138.v25.png","streams":["http://109.169.15.16:15962/","http://109.73.65.69:3944/stream.nsv"]},{"id":"fm-105-5","name":"FM 105.5","freq":"105.5 FM","city":"Yerevan","tags":["music","pop"],"lang":"hy","checked":true,"homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/67159.v8.png","streams":["http://89.163.246.155:8000/fm105.5","http://14842.cloudrad.io:9536/live"]},{"id":"pop-fm","name":"POP FM","freq":"","city":"Yerevan","tags":["music","pop"],"lang":"hy","homepage":"","logo":"","streams":["http://163.172.7.166:8096/stream"]},{"id":"yerevan-nights","name":"Yerevan Nights","nameHy":"Երևանյան գիշերներ","freq":"","city":"Yerevan","tags":["music","lounge"],"lang":"ru","checked":true,"homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/42881.v2.png","streams":["http://icecast.yerevannights.com/YerevanNights"]},{"id":"sputnik-armenia","name":"Sputnik Armenia","freq":"","city":"Yerevan","tags":["news","talk"],"lang":"ru","checked":true,"homepage":"https://ru.armeniasputnik.am/","logo":"https://radiostationslive.com/uploads/2024/01/67187.v5.png","streams":["https://icecast-rian.cdnvideo.ru/voicearm1","https://riavoice.gcdn.co/voicearm1","https://voicecdn.sputnikimages.com/voicearm1"]},{"id":"shanson-armenia","name":"Radio Shanson Armenia","freq":"","city":"Yerevan","tags":["music","shanson"],"lang":"ru","checked":true,"homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/72213.v5.png","streams":["http://eu.stream4cast.com:8070/stream","http://eu.stream4cast.com:8070/stream.mp3"]},{"id":"nor-radyo","name":"Nor Radyo","freq":"","city":"Istanbul","tags":["diaspora","music","armenian"],"lang":"hy","checked":true,"homepage":"https://www.norradyo.com/","logo":"https://radiostationslive.com/uploads/2024/01/42957.v4.png","streams":["https://www.norradyo.com:8000/live","http://www.norradyo.com:8000/live"]},{"id":"online-radio-armenia","name":"Online Radio Armenia","freq":"","city":"Yerevan","tags":["music","armenian"],"lang":"hy","checked":true,"homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/43118.v3.png","streams":["https://onlineradio.out.airtime.pro/onlineradio_b","http://onlineradio.out.airtime.pro:8000/onlineradio_a"]},{"id":"radio-azalia","name":"Radio Azalia","freq":"","city":"Yerevan","tags":["music","armenian"],"lang":"hy","homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/42978.v4.png","streams":["https://stream.zeno.fm/s865660v7hhvv","http://radioazalia.out.airtime.pro:8000/radioazalia_b"]},{"id":"love-radio-yerevan","name":"Love Radio Yerevan","freq":"","city":"Yerevan","tags":["music","pop"],"lang":"hy","homepage":"","logo":"","streams":["https://listen.shoutcast.com/loveradioyerevan"]},{"id":"nshkhar","name":"NSHKHAR","nameHy":"Նշխար","freq":"","city":"Yerevan","tags":["music","armenian"],"lang":"hy","homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/128758.v8.png","streams":["https://cast5.my-control-panel.com/proxy/mher/stream"]},{"id":"mix-fm","name":"Mix FM / Radio MIG","freq":"","city":"Yerevan","tags":["music","mix"],"lang":"hy","checked":true,"homepage":"","logo":"","streams":["http://mix.am:8000/mig","http://78.159.102.100:6230/"]},{"id":"armenian-national-radio","name":"Armenian National Radio","freq":"","city":"Yerevan","tags":["music","armenian"],"lang":"hy","homepage":"","logo":"","streams":["http://mix.am:8000/anr24"]},{"id":"radio-smile","name":"Radio Smile","freq":"","city":"Yerevan","tags":["music","pop"],"lang":"hy","homepage":"","logo":"","streams":["http://mix.am:8000/Smile"]},{"id":"star-fm","name":"Star FM","freq":"","city":"Yerevan","tags":["music","hits"],"lang":"hy","homepage":"","logo":"","streams":["http://mix.am:8000/Star"]},{"id":"diliradio","name":"DiliRadio","freq":"","city":"Dilijan","tags":["music","community"],"lang":"hy","homepage":"","logo":"","streams":["http://diliradio.out.airtime.pro:8000/diliradio_a"]},{"id":"radio-azatutyun","name":"Radio Azatutyun (RFE/RL Armenia)","nameHy":"Ազատություն ռադիոկայան","freq":"","city":"Yerevan","tags":["news","talk"],"lang":"hy","homepage":"https://www.azatutyun.am/","logo":"","streams":["http://rfe-channel-02.akacast.akamaistream.net/7/883/229652/v1/ibb.akacast.akamaistream.net/rfe_channel_02.mp3"]},{"id":"radio-drive","name":"Radio Drive","freq":"","city":"Yerevan","tags":["music","sport"],"lang":"hy","homepage":"","logo":"","streams":["https://radiodrive.webcaramba.com/radiodrive128.mp3"]},{"id":"imusic-jammin","name":"IMusic.am — Jammin","freq":"","city":"Yerevan","tags":["music","reggae","web"],"lang":"hy","checked":true,"homepage":"https://imusic.am/","logo":"https://radiostationslive.com/uploads/2024/01/42970.v4.png","streams":["https://radio.imusic.am/jammin.mp3"]},{"id":"imusic-classic","name":"IMusic.am — Classic","freq":"","city":"Yerevan","tags":["classical","music","web"],"lang":"hy","homepage":"https://imusic.am/","logo":"","streams":["https://radio.imusic.am/classic.mp3"]},{"id":"imusic-ethno","name":"IMusic.am — Ethno","freq":"","city":"Yerevan","tags":["folk","music","web"],"lang":"hy","homepage":"https://imusic.am/","logo":"","streams":["https://radio.imusic.am/ethno.mp3"]},{"id":"imusic-fusion","name":"IMusic.am — Fusion","freq":"","city":"Yerevan","tags":["jazz","music","web"],"lang":"hy","homepage":"https://imusic.am/","logo":"","streams":["https://radio.imusic.am/fusion.mp3"]},{"id":"armenian-net-radio","name":"Armenian Net Radio","freq":"","city":"Diaspora","tags":["diaspora","music","web"],"lang":"hy","checked":true,"homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/72192.v4.png","streams":["http://107.170.215.243:8550/"]},{"id":"armenian-pulse","name":"Armenian Pulse Radio","freq":"","city":"Diaspora (USA)","tags":["diaspora","music","web"],"lang":"hy","homepage":"https://armenianpulse.com/","logo":"","streams":["http://50.7.96.210:8134/"]},{"id":"bashde-radio","name":"Armenian Christian Radio — Bashde","freq":"","city":"Diaspora","tags":["christian","diaspora","talk"],"lang":"hy","checked":true,"homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/43015.v3.png","streams":["https://streams.radio.co/sa0bf8ec29/listen"]},{"id":"armenian-gospel-radio","name":"Armenian Gospel Radio","freq":"","city":"Diaspora","tags":["christian","diaspora"],"lang":"hy","checked":true,"homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/72215.v4.png","streams":["https://s8.myradiostream.com/15554/listen.mp3"]},{"id":"radio-rossii-armenia","name":"Radio Rossii (Armenia relay)","freq":"","city":"Yerevan","tags":["relay","news","talk"],"lang":"ru","homepage":"","logo":"https://radiostationslive.com/uploads/2024/01/42838.v1.png","streams":["http://icecast.vgtrk.cdnvideo.ru/rrzonam_mp3_128kbps","http://icecast.vgtrk.cdnvideo.ru/rrzonam"]},{"id":"radio-mayak-armenia","name":"Radio Mayak (Armenia relay)","freq":"","city":"Yerevan","tags":["relay","news","music"],"lang":"ru","homepage":"","logo":"","streams":["http://icecast.vgtrk.cdnvideo.ru/mayakfm_mp3_128kbps","http://icecast.vgtrk.cdnvideo.ru/mayakfm"]},{"id":"avtoradio-armenia","name":"Avtoradio (Armenia relay)","freq":"","city":"Yerevan","tags":["relay","music","pop"],"lang":"ru","homepage":"","logo":"","streams":["https://pub0102.101.ru:8443/stream/air/mp3/256/100"]}]};</script>
+
+<script>
+/* Hydio - Armenian radio player.
+ *
+ * Station data lives in stations.json. Every station carries an ordered list of
+ * candidate stream URLs; the player walks that list and falls back to the next
+ * one whenever a stream errors out or stalls, which is how it copes with the
+ * fairly volatile Icecast/Shoutcast endpoints most of these stations run on.
+ */
+
+const STORE = {
+  volume: "hydio.volume",
+  muted: "hydio.muted",
+  last: "hydio.lastStation",
+  favs: "hydio.favorites",
+  // Versioned: bumping this discards health results cached against an older
+  // station list (or gathered somewhere that couldn't load audio at all).
+  health: "hydio.health.v2",
+};
+
+const CONNECT_TIMEOUT_MS = 9000;
+const PROBE_TIMEOUT_MS = 5000;
+const PROBE_CONCURRENCY = 8;
+
+const el = (id) => document.getElementById(id);
+
+const statusEl = el("status");
+const listEl = el("stations");
+const emptyEl = el("empty");
+const chipsEl = el("chips");
+const countEl = el("count");
+const searchEl = el("search");
+const bannerEl = el("mixed-warning");
+const checkAllBtn = el("check-all");
+const showLinksBtn = el("show-links");
+const linksPanel = el("links-panel");
+const linksList = el("links-list");
+
+const audio = el("audio");
+const playPauseBtn = el("play-pause");
+const prevBtn = el("prev");
+const nextBtn = el("next");
+const favCurrentBtn = el("fav-current");
+const npDirect = el("np-direct");
+const volumeEl = el("volume");
+const muteBtn = el("mute");
+const sleepEl = el("sleep");
+const npName = el("np-name");
+const npState = el("np-state");
+let npLogo = el("np-logo");
+
+/** True when the page itself is on HTTPS, in which case plain-http streams are blocked. */
+const PAGE_IS_HTTPS = location.protocol === "https:";
+
+/* Whether this page is embedded in a frame.
+ *
+ * It matters for the ↗ links: a sandboxed iframe without allow-popups drops
+ * target="_blank" navigations on the floor - the tap appears to do nothing at
+ * all. Top-level navigation on user activation is far more widely permitted,
+ * so when framed we aim there instead of at a new tab. */
+const IS_FRAMED = (() => {
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true; // cross-origin parent - definitely framed
+  }
+})();
+
+const DIRECT_TARGET = IS_FRAMED ? "_top" : "_blank";
+
+let stations = [];
+let visible = [];
+let activeId = null;
+let activeStreamIdx = 0;
+let connectTimer = null;
+let sleepTimer = null;
+let query = "";
+let filter = "all";
+/* Whether anything has ever played or probed successfully here. Until it has,
+ * a failure says more about the environment than about the station, so we
+ * don't record "no answer" against it. */
+let anySuccess = false;
+
+const favorites = new Set(readJSON(STORE.favs, []));
+const health = readJSON(STORE.health, {}); // id -> "ok" | "dead"
+
+function readJSON(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJSON(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* private mode, quota - not worth failing over */
+  }
+}
+
+/* ------------------------------------------------------------------ data */
+
+async function load() {
+  statusEl.textContent = "Loading stations…";
+  try {
+    // The single-file build (tools/build-standalone.js) injects the database
+    // directly, since a bundled page has no stations.json to fetch.
+    let data = window.HYDIO_STATIONS;
+    if (!data) {
+      const res = await fetch("stations.json", { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      data = await res.json();
+    }
+    stations = (data.stations || []).map((s) => ({
+      ...s,
+      streams: (s.streams || []).filter(Boolean),
+    }));
+  } catch (err) {
+    console.error(err);
+    statusEl.innerHTML =
+      "Could not load <code>stations.json</code>. If you opened this page as a file, " +
+      "browsers block that fetch - serve the folder over HTTP instead, e.g. " +
+      "<code>python3 -m http.server 8000</code>, then open <code>http://localhost:8000</code>.";
+    return;
+  }
+
+  const blocked = stations.filter((s) => playable(s).length === 0).length;
+  if (PAGE_IS_HTTPS && blocked > 0) bannerEl.hidden = false;
+
+  statusEl.textContent = "";
+  renderChips();
+  render();
+  restoreLast();
+}
+
+/** Streams the browser is actually allowed to load from this page. */
+function playable(station) {
+  if (!PAGE_IS_HTTPS) return station.streams;
+  return station.streams.filter((u) => u.startsWith("https://"));
+}
+
+/* Best URL to hand to the browser as a plain navigation.
+ *
+ * This is the escape hatch that always works. Mixed-content and CSP rules
+ * govern what a *page* may load as a subresource; neither applies to a
+ * top-level navigation. So opening the raw stream in a new tab plays even the
+ * http-only stations from an HTTPS page, and plays anywhere in-page audio is
+ * blocked outright. HTTPS is still preferred when the station offers it. */
+function directURL(station) {
+  return station.streams.find((u) => u.startsWith("https://")) || station.streams[0];
+}
+
+function openDirectLink(station, label) {
+  const a = document.createElement("a");
+  a.className = "open-direct";
+  a.href = directURL(station);
+  a.target = DIRECT_TARGET;
+  a.rel = "noopener noreferrer";
+  a.textContent = label;
+  a.title = `Play ${station.name} directly (${directURL(station)}) - works even where this page can't play it`;
+  a.setAttribute("aria-label", `Play ${station.name} directly`);
+  a.addEventListener("click", (e) => e.stopPropagation());
+  return a;
+}
+
+const byId = (id) => stations.find((s) => s.id === id);
+
+/* --------------------------------------------------------------- filters */
+
+function allTags() {
+  const counts = new Map();
+  for (const s of stations) {
+    for (const t of s.tags || []) counts.set(t, (counts.get(t) || 0) + 1);
+  }
+  return [...counts.entries()]
+    .filter(([, n]) => n >= 2)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([t]) => t);
+}
+
+function renderChips() {
+  chipsEl.innerHTML = "";
+  const options = [
+    ["all", "All"],
+    ["favorites", "★ Favorites"],
+    ...allTags().map((t) => [t, t]),
+  ];
+
+  for (const [value, label] of options) {
+    const b = document.createElement("button");
+    b.className = "chip" + (filter === value ? " on" : "");
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      filter = value;
+      renderChips();
+      render();
+    });
+    chipsEl.appendChild(b);
+  }
+}
+
+function matches(station) {
+  if (filter === "favorites" && !favorites.has(station.id)) return false;
+  if (filter !== "all" && filter !== "favorites" && !(station.tags || []).includes(filter)) {
+    return false;
+  }
+  if (!query) return true;
+
+  const haystack = [
+    station.name,
+    station.nameHy || "",
+    station.freq || "",
+    station.city || "",
+    (station.tags || []).join(" "),
+  ]
+    .join(" ")
+    .toLowerCase();
+  return haystack.includes(query);
+}
+
+/* ---------------------------------------------------------------- render */
+
+function initials(name) {
+  return name
+    .replace(/[^\p{L}\p{N} ]/gu, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("");
+}
+
+function logoNode(station, size) {
+  const box = document.createElement("div");
+  box.className = size === "sm" ? "np-logo" : "logo";
+  box.textContent = initials(station.name);
+  if (station.logo) {
+    const img = document.createElement("img");
+    img.src = station.logo;
+    img.alt = "";
+    img.loading = "lazy";
+    img.addEventListener("error", () => img.remove());
+    img.addEventListener("load", () => {
+      box.textContent = "";
+      box.appendChild(img);
+    });
+  }
+  return box;
+}
+
+function render() {
+  // Curated-list stations first: they're the ones most likely to still play.
+  visible = stations.filter(matches).sort((a, b) => (b.checked ? 1 : 0) - (a.checked ? 1 : 0));
+  listEl.innerHTML = "";
+  emptyEl.hidden = visible.length > 0;
+
+  countEl.textContent =
+    visible.length === stations.length
+      ? `${stations.length} stations`
+      : `${visible.length} of ${stations.length} stations`;
+
+  for (const station of visible) {
+    listEl.appendChild(card(station));
+  }
+}
+
+function card(station) {
+  const li = document.createElement("li");
+  li.className = "station" + (station.id === activeId ? " active" : "");
+  li.tabIndex = 0;
+  li.setAttribute("role", "button");
+
+  const usable = playable(station);
+  const blocked = usable.length === 0;
+
+  li.appendChild(logoNode(station, "lg"));
+
+  const meta = document.createElement("div");
+  meta.className = "meta";
+
+  const name = document.createElement("div");
+  name.className = "name";
+  name.textContent = station.name;
+  name.title = station.name;
+
+  const sub = document.createElement("div");
+  sub.className = "sub";
+  sub.textContent = [station.freq, station.city, station.nameHy].filter(Boolean).join(" · ");
+  sub.title = sub.textContent;
+
+  const pills = document.createElement("div");
+  pills.className = "pills";
+  for (const tag of (station.tags || []).slice(0, 3)) {
+    const p = document.createElement("span");
+    p.className = "pill";
+    p.textContent = tag;
+    pills.appendChild(p);
+  }
+  if (station.checked) {
+    const p = pill("curated", "pill-chk");
+    p.title = "Primary stream comes from a curated, checked list";
+    pills.appendChild(p);
+  }
+  if (blocked) pills.appendChild(pill("http only", "pill-warn"));
+  if (health[station.id] === "ok") pills.appendChild(pill("online", "pill-ok"));
+  if (health[station.id] === "dead") pills.appendChild(pill("no answer", "pill-dead"));
+
+  meta.append(name, sub, pills);
+  li.appendChild(meta);
+
+  const actions = document.createElement("div");
+  actions.className = "card-actions";
+
+  const fav = document.createElement("button");
+  fav.className = "fav" + (favorites.has(station.id) ? " on" : "");
+  fav.textContent = favorites.has(station.id) ? "★" : "☆";
+  fav.title = "Favorite";
+  fav.addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggleFavorite(station.id);
+  });
+
+  const hint = document.createElement("span");
+  if (station.id === activeId && !audio.paused) {
+    hint.className = "bars";
+    hint.innerHTML = "<i></i><i></i><i></i>";
+  } else {
+    hint.className = "play-hint";
+    hint.textContent = "▶";
+  }
+
+  actions.append(fav, openDirectLink(station, "↗"), hint);
+  li.appendChild(actions);
+
+  if (blocked) {
+    li.title =
+      "This station only publishes a plain-http stream, which this HTTPS page cannot load in-page. " +
+      "Use ↗ to open it directly - that still plays.";
+  }
+
+  // Blocked stations stay selectable: playStation surfaces the ↗ fallback.
+  const start = () => playStation(station.id);
+  li.addEventListener("click", start);
+  li.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      start();
+    }
+  });
+
+  return li;
+}
+
+function pill(text, cls) {
+  const p = document.createElement("span");
+  p.className = `pill ${cls}`;
+  p.textContent = text;
+  return p;
+}
+
+function toggleFavorite(id) {
+  if (favorites.has(id)) favorites.delete(id);
+  else favorites.add(id);
+  writeJSON(STORE.favs, [...favorites]);
+  syncFavButton();
+  render();
+}
+
+/* -------------------------------------------------------------- playback */
+
+function playStation(id, streamIdx = 0) {
+  const station = byId(id);
+  if (!station) return;
+
+  const urls = playable(station);
+  if (urls.length === 0) {
+    activeId = id;
+    syncDirectLink(station);
+    npName.textContent = station.name;
+    setState("Blocked here — tap ↗ to play it");
+    favCurrentBtn.disabled = false;
+    syncFavButton();
+    render();
+    return;
+  }
+  if (streamIdx >= urls.length) {
+    if (anySuccess) {
+      health[station.id] = "dead";
+      writeJSON(STORE.health, health);
+    }
+    setState(`Wouldn't play here — tap ↗ to open it`);
+    render();
+    return;
+  }
+
+  activeId = id;
+  activeStreamIdx = streamIdx;
+  writeJSON(STORE.last, id);
+
+  clearTimeout(connectTimer);
+  audio.src = urls[streamIdx];
+  audio.load();
+  audio.play().catch((err) => {
+    // Autoplay rejection is a user-gesture problem, not a bad stream.
+    if (err && err.name === "NotAllowedError") setState("Press play to start");
+    else nextStream();
+  });
+
+  npName.textContent = station.name;
+  setState(urls.length > 1 ? `Connecting… (stream ${streamIdx + 1}/${urls.length})` : "Connecting…");
+  showNowPlayingLogo(station);
+  playPauseBtn.disabled = false;
+  prevBtn.disabled = nextBtn.disabled = false;
+  favCurrentBtn.disabled = false;
+  syncFavButton();
+  syncDirectLink(station);
+  updateMediaSession(station);
+  render();
+
+  connectTimer = setTimeout(() => {
+    if (audio.readyState < 2 || audio.paused) nextStream();
+  }, CONNECT_TIMEOUT_MS);
+}
+
+function showNowPlayingLogo(station) {
+  const node = logoNode(station, "sm");
+  node.id = "np-logo";
+  npLogo.replaceWith(node);
+  npLogo = node;
+}
+
+function nextStream() {
+  if (!activeId) return;
+  playStation(activeId, activeStreamIdx + 1);
+}
+
+function step(delta) {
+  const pool = visible.length ? visible : stations;
+  const idx = pool.findIndex((s) => s.id === activeId);
+  for (let i = 1; i <= pool.length; i++) {
+    const candidate = pool[(idx + delta * i + pool.length * i) % pool.length];
+    if (playable(candidate).length > 0) {
+      playStation(candidate.id);
+      return;
+    }
+  }
+}
+
+function setState(text) {
+  npState.textContent = text;
+}
+
+function syncFavButton() {
+  const on = activeId && favorites.has(activeId);
+  favCurrentBtn.classList.toggle("on", !!on);
+  favCurrentBtn.textContent = on ? "★" : "☆";
+}
+
+function syncDirectLink(station) {
+  if (!station) {
+    npDirect.hidden = true;
+    return;
+  }
+  npDirect.href = directURL(station);
+  npDirect.target = DIRECT_TARGET;
+  npDirect.title = `Play ${station.name} directly (${directURL(station)})`;
+  npDirect.hidden = false;
+}
+
+function updateMediaSession(station) {
+  if (!("mediaSession" in navigator)) return;
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: station.name,
+    artist: [station.freq, station.city].filter(Boolean).join(" · ") || "Armenian radio",
+    album: "Hydio",
+    artwork: station.logo ? [{ src: station.logo, sizes: "512x512" }] : [],
+  });
+  navigator.mediaSession.setActionHandler("play", () => audio.play());
+  navigator.mediaSession.setActionHandler("pause", () => audio.pause());
+  navigator.mediaSession.setActionHandler("previoustrack", () => step(-1));
+  navigator.mediaSession.setActionHandler("nexttrack", () => step(1));
+}
+
+audio.addEventListener("playing", () => {
+  clearTimeout(connectTimer);
+  playPauseBtn.textContent = "⏸";
+  setState("Playing");
+  anySuccess = true;
+  if (activeId) {
+    health[activeId] = "ok";
+    writeJSON(STORE.health, health);
+  }
+  render();
+});
+
+audio.addEventListener("pause", () => {
+  playPauseBtn.textContent = "▶";
+  if (npState.textContent === "Playing") setState("Paused");
+  render();
+});
+
+audio.addEventListener("waiting", () => setState("Buffering…"));
+
+audio.addEventListener("error", () => {
+  clearTimeout(connectTimer);
+  nextStream();
+});
+
+// Live streams should not "end"; if they do, the source dropped us.
+audio.addEventListener("ended", () => nextStream());
+
+playPauseBtn.addEventListener("click", () => {
+  if (!activeId) return;
+  // After a reload the card is selected but nothing is loaded yet.
+  if (!audio.src) {
+    playStation(activeId);
+    return;
+  }
+  if (audio.paused) audio.play().catch(() => nextStream());
+  else audio.pause();
+});
+
+prevBtn.addEventListener("click", () => step(-1));
+nextBtn.addEventListener("click", () => step(1));
+favCurrentBtn.addEventListener("click", () => activeId && toggleFavorite(activeId));
+
+/* ---------------------------------------------------------- volume/sleep */
+
+function applyVolume() {
+  audio.volume = Number(volumeEl.value);
+  muteBtn.textContent = audio.muted || audio.volume === 0 ? "🔇" : audio.volume < 0.5 ? "🔉" : "🔊";
+}
+
+volumeEl.addEventListener("input", () => {
+  audio.muted = false;
+  applyVolume();
+  writeJSON(STORE.volume, volumeEl.value);
+  writeJSON(STORE.muted, false);
+});
+
+muteBtn.addEventListener("click", () => {
+  audio.muted = !audio.muted;
+  writeJSON(STORE.muted, audio.muted);
+  applyVolume();
+});
+
+sleepEl.addEventListener("change", () => {
+  clearTimeout(sleepTimer);
+  const minutes = Number(sleepEl.value);
+  if (!minutes) return;
+  sleepTimer = setTimeout(() => {
+    audio.pause();
+    setState("Stopped by sleep timer");
+    sleepEl.value = "0";
+  }, minutes * 60 * 1000);
+});
+
+/* ---------------------------------------------------------- search + keys */
+
+searchEl.addEventListener("input", () => {
+  query = searchEl.value.trim().toLowerCase();
+  render();
+});
+
+document.addEventListener("keydown", (e) => {
+  const typing = /^(input|textarea|select)$/i.test(e.target.tagName);
+  if (e.key === "/" && !typing) {
+    e.preventDefault();
+    searchEl.focus();
+    searchEl.select();
+    return;
+  }
+  if (typing) return;
+
+  if (e.key === " ") {
+    e.preventDefault();
+    playPauseBtn.click();
+  } else if (e.key === "ArrowRight") {
+    step(1);
+  } else if (e.key === "ArrowLeft") {
+    step(-1);
+  } else if (e.key.toLowerCase() === "f" && activeId) {
+    toggleFavorite(activeId);
+  }
+});
+
+/* ------------------------------------------------------- raw link listing */
+
+/* The last-resort escape hatch. Every other route to audio depends on
+ * something the page may not be allowed to do - load external media, open a
+ * new tab, navigate the top frame. Printing the URLs as visible text depends
+ * on nothing: worst case the user long-presses one and pastes it elsewhere. */
+function renderLinks() {
+  linksList.innerHTML = "";
+  for (const station of stations) {
+    const li = document.createElement("li");
+
+    const name = document.createElement("div");
+    name.className = "links-name";
+    name.textContent = [station.name, station.freq].filter(Boolean).join(" · ");
+    li.appendChild(name);
+
+    for (const url of station.streams) {
+      const a = document.createElement("a");
+      a.className = "links-url";
+      a.href = url;
+      a.target = DIRECT_TARGET;
+      a.rel = "noopener noreferrer";
+      a.textContent = url;
+      li.appendChild(a);
+    }
+    linksList.appendChild(li);
+  }
+}
+
+showLinksBtn.addEventListener("click", () => {
+  const showing = linksPanel.hidden;
+  if (showing && !linksList.childElementCount) renderLinks();
+  linksPanel.hidden = !showing;
+  listEl.hidden = showing;
+  emptyEl.hidden = true;
+  showLinksBtn.textContent = showing ? "Back to stations" : "Stream links";
+});
+
+/* -------------------------------------------------------- stream probing */
+
+/** Resolves true if the browser can start decoding this URL within the timeout. */
+function probe(url) {
+  return new Promise((resolve) => {
+    const a = new Audio();
+    a.preload = "auto";
+    a.muted = true;
+    let settled = false;
+
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      a.removeAttribute("src");
+      a.load();
+      resolve(ok);
+    };
+
+    const timer = setTimeout(() => finish(false), PROBE_TIMEOUT_MS);
+    a.addEventListener("loadeddata", () => finish(true));
+    a.addEventListener("canplay", () => finish(true));
+    a.addEventListener("error", () => finish(false));
+
+    a.src = url;
+    a.load();
+  });
+}
+
+async function probeStation(station) {
+  for (const url of playable(station)) {
+    if (await probe(url)) {
+      anySuccess = true;
+      return "ok";
+    }
+  }
+  return "dead";
+}
+
+checkAllBtn.addEventListener("click", async () => {
+  checkAllBtn.disabled = true;
+
+  // Always start from a clean slate so a run can never show stale verdicts.
+  for (const key of Object.keys(health)) delete health[key];
+  render();
+
+  const targets = stations.filter((s) => playable(s).length > 0);
+  let done = 0;
+
+  // Results are held aside until the run finishes. Committing them as they
+  // arrive would flash "no answer" on stations the run is about to exonerate.
+  const results = {};
+
+  const queue = [...targets];
+  const worker = async () => {
+    while (queue.length) {
+      const station = queue.shift();
+      results[station.id] = await probeStation(station);
+      done += 1;
+      statusEl.textContent = `Checking streams… ${done}/${targets.length}`;
+    }
+  };
+
+  await Promise.all(Array.from({ length: PROBE_CONCURRENCY }, worker));
+
+  const ok = targets.filter((s) => results[s.id] === "ok").length;
+
+  // Nothing at all responding across dozens of independent hosts means this
+  // page can't load external audio, not that every station is down. Reporting
+  // them all dead would be actively misleading, so discard the run.
+  if (ok === 0 && targets.length >= 5) {
+    statusEl.textContent =
+      "No station responded — this page is blocked from loading external audio, so the check " +
+      "can't tell you anything about the stations. Use ↗ to play one, or run the app over http://.";
+  } else {
+    Object.assign(health, results);
+    writeJSON(STORE.health, health);
+    statusEl.textContent = `${ok} of ${targets.length} stations responded. Results are cached locally.`;
+  }
+
+  checkAllBtn.disabled = false;
+  render();
+});
+
+/* ------------------------------------------------------------- bootstrap */
+
+function restoreLast() {
+  const last = readJSON(STORE.last, null);
+  const station = last && byId(last);
+  if (!station) return;
+  // Load the card selection without autoplaying (browsers block that anyway).
+  activeId = station.id;
+  npName.textContent = station.name;
+  showNowPlayingLogo(station);
+  setState("Press play to resume");
+  playPauseBtn.disabled = false;
+  prevBtn.disabled = nextBtn.disabled = false;
+  favCurrentBtn.disabled = false;
+  syncFavButton();
+  syncDirectLink(station);
+  render();
+}
+
+const savedVolume = readJSON(STORE.volume, null);
+if (savedVolume !== null) volumeEl.value = savedVolume;
+audio.muted = readJSON(STORE.muted, false) === true;
+applyVolume();
+
+load();
+</script>
+</body>
+</html>
