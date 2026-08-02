@@ -37,6 +37,7 @@
         <span class="search-icon" aria-hidden="true">⌕</span>
         <input id="search" type="search" placeholder="Search stations, genres, cities…  (press /)" autocomplete="off" aria-label="Search stations" />
       </div>
+      <button id="show-links" class="ghost-btn" title="Show every stream URL as plain text you can tap or long-press to copy">Stream links</button>
       <button id="check-all" class="ghost-btn" title="Probe every stream from your browser and mark which ones are reachable">Check streams</button>
     </div>
   </header>
@@ -54,6 +55,14 @@
       <strong>Tap ↗ on any station to play it anyway</strong> — that opens the stream directly, which isn't
       subject to the same restriction. Serving the app over <code>http://</code> makes them all play in-page.
     </p>
+    <section id="links-panel" class="links-panel" hidden>
+      <p class="links-intro">
+        Every stream URL in plain text. Tap one to play it in the browser, or long-press to copy it
+        and paste it into Safari, VLC, or any player.
+      </p>
+      <ul id="links-list" class="links-list"></ul>
+    </section>
+
     <ul id="stations" class="stations"></ul>
     <p id="empty" class="empty" hidden>No stations match that search.</p>
   </main>

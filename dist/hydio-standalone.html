@@ -202,6 +202,34 @@ main { max-width: 1200px; margin: 0 auto; padding: 0.75rem 1.25rem 2rem; }
 
 .empty { color: var(--muted); text-align: center; padding: 2rem 0; }
 
+/* ---------- raw stream links ---------- */
+
+.links-intro { color: var(--muted); font-size: 0.88rem; line-height: 1.5; margin: 0.6rem 0 1rem; }
+
+.links-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
+
+.links-list li {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.7rem 0.85rem;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.links-name { font-weight: 600; font-size: 0.9rem; }
+
+.links-url {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  color: #7fb2ff;
+  /* Long URLs must wrap rather than push the page sideways. */
+  overflow-wrap: anywhere;
+  /* Comfortable long-press target on a phone. */
+  padding: 0.2rem 0;
+}
+.links-url:hover, .links-url:focus-visible { color: var(--am-orange); }
+
 .stations {
   list-style: none;
   margin: 1rem 0 0;
@@ -210,6 +238,8 @@ main { max-width: 1200px; margin: 0 auto; padding: 0.75rem 1.25rem 2rem; }
   grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
   gap: 0.8rem;
 }
+/* display:grid would otherwise beat the hidden attribute's UA display:none. */
+#stations[hidden] { display: none; }
 
 .station {
   position: relative;
@@ -467,6 +497,7 @@ a.round { text-decoration: none; }
         <span class="search-icon" aria-hidden="true">⌕</span>
         <input id="search" type="search" placeholder="Search stations, genres, cities…  (press /)" autocomplete="off" aria-label="Search stations" />
       </div>
+      <button id="show-links" class="ghost-btn" title="Show every stream URL as plain text you can tap or long-press to copy">Stream links</button>
       <button id="check-all" class="ghost-btn" title="Probe every stream from your browser and mark which ones are reachable">Check streams</button>
     </div>
   </header>
@@ -484,6 +515,14 @@ a.round { text-decoration: none; }
       <strong>Tap ↗ on any station to play it anyway</strong> — that opens the stream directly, which isn't
       subject to the same restriction. Serving the app over <code>http://</code> makes them all play in-page.
     </p>
+    <section id="links-panel" class="links-panel" hidden>
+      <p class="links-intro">
+        Every stream URL in plain text. Tap one to play it in the browser, or long-press to copy it
+        and paste it into Safari, VLC, or any player.
+      </p>
+      <ul id="links-list" class="links-list"></ul>
+    </section>
+
     <ul id="stations" class="stations"></ul>
     <p id="empty" class="empty" hidden>No stations match that search.</p>
   </main>
@@ -565,6 +604,9 @@ const countEl = el("count");
 const searchEl = el("search");
 const bannerEl = el("mixed-warning");
 const checkAllBtn = el("check-all");
+const showLinksBtn = el("show-links");
+const linksPanel = el("links-panel");
+const linksList = el("links-list");
 
 const audio = el("audio");
 const playPauseBtn = el("play-pause");
@@ -581,6 +623,22 @@ let npLogo = el("np-logo");
 
 /** True when the page itself is on HTTPS, in which case plain-http streams are blocked. */
 const PAGE_IS_HTTPS = location.protocol === "https:";
+
+/* Whether this page is embedded in a frame.
+ *
+ * It matters for the ↗ links: a sandboxed iframe without allow-popups drops
+ * target="_blank" navigations on the floor - the tap appears to do nothing at
+ * all. Top-level navigation on user activation is far more widely permitted,
+ * so when framed we aim there instead of at a new tab. */
+const IS_FRAMED = (() => {
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true; // cross-origin parent - definitely framed
+  }
+})();
+
+const DIRECT_TARGET = IS_FRAMED ? "_top" : "_blank";
 
 let stations = [];
 let visible = [];
@@ -671,11 +729,11 @@ function openDirectLink(station, label) {
   const a = document.createElement("a");
   a.className = "open-direct";
   a.href = directURL(station);
-  a.target = "_blank";
+  a.target = DIRECT_TARGET;
   a.rel = "noopener noreferrer";
   a.textContent = label;
-  a.title = `Open ${station.name}'s stream directly in a new tab - plays even where this page can't`;
-  a.setAttribute("aria-label", `Open ${station.name} stream in a new tab`);
+  a.title = `Play ${station.name} directly (${directURL(station)}) - works even where this page can't play it`;
+  a.setAttribute("aria-label", `Play ${station.name} directly`);
   a.addEventListener("click", (e) => e.stopPropagation());
   return a;
 }
@@ -979,7 +1037,8 @@ function syncDirectLink(station) {
     return;
   }
   npDirect.href = directURL(station);
-  npDirect.title = `Open ${station.name}'s stream directly in a new tab`;
+  npDirect.target = DIRECT_TARGET;
+  npDirect.title = `Play ${station.name} directly (${directURL(station)})`;
   npDirect.hidden = false;
 }
 
@@ -1098,6 +1157,44 @@ document.addEventListener("keydown", (e) => {
   } else if (e.key.toLowerCase() === "f" && activeId) {
     toggleFavorite(activeId);
   }
+});
+
+/* ------------------------------------------------------- raw link listing */
+
+/* The last-resort escape hatch. Every other route to audio depends on
+ * something the page may not be allowed to do - load external media, open a
+ * new tab, navigate the top frame. Printing the URLs as visible text depends
+ * on nothing: worst case the user long-presses one and pastes it elsewhere. */
+function renderLinks() {
+  linksList.innerHTML = "";
+  for (const station of stations) {
+    const li = document.createElement("li");
+
+    const name = document.createElement("div");
+    name.className = "links-name";
+    name.textContent = [station.name, station.freq].filter(Boolean).join(" · ");
+    li.appendChild(name);
+
+    for (const url of station.streams) {
+      const a = document.createElement("a");
+      a.className = "links-url";
+      a.href = url;
+      a.target = DIRECT_TARGET;
+      a.rel = "noopener noreferrer";
+      a.textContent = url;
+      li.appendChild(a);
+    }
+    linksList.appendChild(li);
+  }
+}
+
+showLinksBtn.addEventListener("click", () => {
+  const showing = linksPanel.hidden;
+  if (showing && !linksList.childElementCount) renderLinks();
+  linksPanel.hidden = !showing;
+  listEl.hidden = showing;
+  emptyEl.hidden = true;
+  showLinksBtn.textContent = showing ? "Back to stations" : "Stream links";
 });
 
 /* -------------------------------------------------------- stream probing */

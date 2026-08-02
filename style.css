@@ -184,6 +184,34 @@ main { max-width: 1200px; margin: 0 auto; padding: 0.75rem 1.25rem 2rem; }
 
 .empty { color: var(--muted); text-align: center; padding: 2rem 0; }
 
+/* ---------- raw stream links ---------- */
+
+.links-intro { color: var(--muted); font-size: 0.88rem; line-height: 1.5; margin: 0.6rem 0 1rem; }
+
+.links-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
+
+.links-list li {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.7rem 0.85rem;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.links-name { font-weight: 600; font-size: 0.9rem; }
+
+.links-url {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  color: #7fb2ff;
+  /* Long URLs must wrap rather than push the page sideways. */
+  overflow-wrap: anywhere;
+  /* Comfortable long-press target on a phone. */
+  padding: 0.2rem 0;
+}
+.links-url:hover, .links-url:focus-visible { color: var(--am-orange); }
+
 .stations {
   list-style: none;
   margin: 1rem 0 0;
@@ -192,6 +220,8 @@ main { max-width: 1200px; margin: 0 auto; padding: 0.75rem 1.25rem 2rem; }
   grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
   gap: 0.8rem;
 }
+/* display:grid would otherwise beat the hidden attribute's UA display:none. */
+#stations[hidden] { display: none; }
 
 .station {
   position: relative;

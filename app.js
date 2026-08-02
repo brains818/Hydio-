@@ -30,6 +30,9 @@ const countEl = el("count");
 const searchEl = el("search");
 const bannerEl = el("mixed-warning");
 const checkAllBtn = el("check-all");
+const showLinksBtn = el("show-links");
+const linksPanel = el("links-panel");
+const linksList = el("links-list");
 
 const audio = el("audio");
 const playPauseBtn = el("play-pause");
@@ -46,6 +49,22 @@ let npLogo = el("np-logo");
 
 /** True when the page itself is on HTTPS, in which case plain-http streams are blocked. */
 const PAGE_IS_HTTPS = location.protocol === "https:";
+
+/* Whether this page is embedded in a frame.
+ *
+ * It matters for the ↗ links: a sandboxed iframe without allow-popups drops
+ * target="_blank" navigations on the floor - the tap appears to do nothing at
+ * all. Top-level navigation on user activation is far more widely permitted,
+ * so when framed we aim there instead of at a new tab. */
+const IS_FRAMED = (() => {
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true; // cross-origin parent - definitely framed
+  }
+})();
+
+const DIRECT_TARGET = IS_FRAMED ? "_top" : "_blank";
 
 let stations = [];
 let visible = [];
@@ -136,11 +155,11 @@ function openDirectLink(station, label) {
   const a = document.createElement("a");
   a.className = "open-direct";
   a.href = directURL(station);
-  a.target = "_blank";
+  a.target = DIRECT_TARGET;
   a.rel = "noopener noreferrer";
   a.textContent = label;
-  a.title = `Open ${station.name}'s stream directly in a new tab - plays even where this page can't`;
-  a.setAttribute("aria-label", `Open ${station.name} stream in a new tab`);
+  a.title = `Play ${station.name} directly (${directURL(station)}) - works even where this page can't play it`;
+  a.setAttribute("aria-label", `Play ${station.name} directly`);
   a.addEventListener("click", (e) => e.stopPropagation());
   return a;
 }
@@ -444,7 +463,8 @@ function syncDirectLink(station) {
     return;
   }
   npDirect.href = directURL(station);
-  npDirect.title = `Open ${station.name}'s stream directly in a new tab`;
+  npDirect.target = DIRECT_TARGET;
+  npDirect.title = `Play ${station.name} directly (${directURL(station)})`;
   npDirect.hidden = false;
 }
 
@@ -563,6 +583,44 @@ document.addEventListener("keydown", (e) => {
   } else if (e.key.toLowerCase() === "f" && activeId) {
     toggleFavorite(activeId);
   }
+});
+
+/* ------------------------------------------------------- raw link listing */
+
+/* The last-resort escape hatch. Every other route to audio depends on
+ * something the page may not be allowed to do - load external media, open a
+ * new tab, navigate the top frame. Printing the URLs as visible text depends
+ * on nothing: worst case the user long-presses one and pastes it elsewhere. */
+function renderLinks() {
+  linksList.innerHTML = "";
+  for (const station of stations) {
+    const li = document.createElement("li");
+
+    const name = document.createElement("div");
+    name.className = "links-name";
+    name.textContent = [station.name, station.freq].filter(Boolean).join(" · ");
+    li.appendChild(name);
+
+    for (const url of station.streams) {
+      const a = document.createElement("a");
+      a.className = "links-url";
+      a.href = url;
+      a.target = DIRECT_TARGET;
+      a.rel = "noopener noreferrer";
+      a.textContent = url;
+      li.appendChild(a);
+    }
+    linksList.appendChild(li);
+  }
+}
+
+showLinksBtn.addEventListener("click", () => {
+  const showing = linksPanel.hidden;
+  if (showing && !linksList.childElementCount) renderLinks();
+  linksPanel.hidden = !showing;
+  listEl.hidden = showing;
+  emptyEl.hidden = true;
+  showLinksBtn.textContent = showing ? "Back to stations" : "Stream links";
 });
 
 /* -------------------------------------------------------- stream probing */
