@@ -1,7 +1,10 @@
 # Hydio — Armenian Radio
 
-A no-build-step web app for listening to Armenian radio. **54 stations, 99
-stream endpoints**, collected from public internet-radio directories.
+A no-build-step web app for listening to Armenian radio. **56 stations, 92
+stream endpoints**, collected from public internet-radio directories. 34 of
+them are marked <kbd>curated</kbd>: their primary URL comes from a
+one-working-stream-per-station list rather than a raw directory scrape, and
+those sort to the top.
 
 ## Run it
 
@@ -66,7 +69,10 @@ Notes for iOS specifically:
 - **Genre filters** derived from the data, plus a Favorites filter.
 - **Favorites**, last station, volume and mute persist in `localStorage`.
 - **Check streams** — probes every station from *your* browser and tags each one
-  `online` / `no answer`, so you can see what's actually alive today.
+  `online` / `no answer`, so you can see what's actually alive today. If nothing
+  at all responds, the run is discarded rather than branding all 56 stations
+  dead: no response across dozens of independent hosts means the page can't load
+  external audio, which says nothing about the stations.
 - **Sleep timer**, keyboard shortcuts (space, ←/→, `f`, `/`), and Media Session
   integration so OS media keys and lock-screen controls work.
 
@@ -113,6 +119,15 @@ was built in has no outbound access to streaming hosts. That's exactly what the
 **Check streams** button is for: run it once in your browser and the list will
 tell you which endpoints are currently up. Independent stations change hosting
 often, so expect some churn.
+
+#### Why no `stream.pcradio.ru` URLs
+
+An earlier revision used `stream.pcradio.ru/*-med` endpoints as the primary
+stream for 13 stations, including Public Radio of Armenia, Radio Van and Radio
+Hay, because they were the only HTTPS option available. They are app-gated:
+PCRADIO signs them per session, so they do not play from a browser. They have
+all been removed. Preferring HTTPS is still the tie-breaker between endpoints
+that work — never a reason to pick one that doesn't.
 
 ### Editing the list
 

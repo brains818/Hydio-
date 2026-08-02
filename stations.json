@@ -1,11 +1,11 @@
 {
-  "updated": "2026-07-29",
-  "note": "Each station lists one or more candidate stream URLs. The player tries them in order and falls back automatically when one fails. HTTPS streams are listed first because browsers block plain-HTTP audio on pages served over HTTPS.",
+  "updated": "2026-08-02",
+  "note": "Streams are ordered best-first. `checked: true` means the station's primary URL comes from a curated one-working-stream-per-station list rather than a raw directory scrape. No stream.pcradio.ru endpoints are used: those are app-gated (session token) and do not play in a browser.",
   "sources": [
+    "junguler/m3u-radio-music-playlists keep_one (curated, checked)",
     "radiostationslive.com",
     "live-radio-24.com",
     "raddio.net",
-    "pcradio.ru / fmcube",
     "live-onlineradio.net",
     "oi-radio",
     "radio-volna"
@@ -19,10 +19,11 @@
       "city": "Yerevan",
       "tags": ["news", "talk", "public", "culture"],
       "lang": "hy",
+      "checked": true,
       "homepage": "https://hy.armradio.am/",
       "logo": "https://radiostationslive.com/uploads/2024/01/42836.v15.png",
       "streams": [
-        "https://stream.pcradio.ru/armradio_am-med",
+        "http://178.160.193.131:8000/stream",
         "http://31.7.166.59:8000/stream",
         "http://37.252.79.131:8000/stream",
         "http://163.172.7.166:8052/stream"
@@ -36,12 +37,12 @@
       "city": "Yerevan",
       "tags": ["music", "pop", "armenian"],
       "lang": "hy",
+      "checked": true,
       "homepage": "https://radiovan.fm/",
       "logo": "https://radiostationslive.com/uploads/2024/01/42832.v8.png",
       "streams": [
-        "https://stream.pcradio.ru/radiovan_fm-med",
-        "http://media.radiovan.am:8000/96_stereo",
-        "http://media.radiovan.am:8000/64_stereo"
+        "http://media.radiovan.am:8000/64_stereo",
+        "http://media.radiovan.am:8000/96_stereo"
       ]
     },
     {
@@ -52,10 +53,10 @@
       "city": "Yerevan",
       "tags": ["music", "armenian", "pop"],
       "lang": "hy",
+      "checked": true,
       "homepage": "",
       "logo": "https://radiostationslive.com/uploads/2024/01/42894.v7.png",
       "streams": [
-        "https://stream.pcradio.ru/rad_hyfmarm-med",
         "http://14678.cloudrad.io:9440/live",
         "http://51.158.21.33:8000/radiohay"
       ]
@@ -68,11 +69,11 @@
       "city": "Yerevan",
       "tags": ["music", "pop", "armenian"],
       "lang": "hy",
+      "checked": true,
       "homepage": "https://radioaurora.am/",
       "logo": "https://radiostationslive.com/uploads/2024/01/42839.v5.png",
       "streams": [
         "https://am.radioaurora.am/al.mp3",
-        "https://stream.pcradio.ru/radioaurora_am-med",
         "http://am.radioaurora.am:8010/al.mp3",
         "http://stream.radioaurora.am:8050/"
       ]
@@ -84,6 +85,7 @@
       "city": "Yerevan",
       "tags": ["music", "dance", "pop"],
       "lang": "hy",
+      "checked": true,
       "homepage": "https://kissfm.am/",
       "logo": "https://radiostationslive.com/uploads/2024/01/80608.v4.png",
       "streams": [
@@ -98,6 +100,7 @@
       "city": "Yerevan",
       "tags": ["jazz", "music"],
       "lang": "hy",
+      "checked": true,
       "homepage": "https://radioaurora.am/",
       "logo": "https://radiostationslive.com/uploads/2024/01/72212.v6.png",
       "streams": ["https://am.radioaurora.am/jz"]
@@ -110,11 +113,11 @@
       "city": "Yerevan",
       "tags": ["music", "armenian", "pop"],
       "lang": "hy",
+      "checked": true,
       "homepage": "https://lavradio.am/",
       "logo": "https://radiostationslive.com/uploads/2024/01/42870.v13.png",
       "streams": [
         "https://eu.stream4cast.com/proxy/lavradio/stream",
-        "https://stream.pcradio.ru/lav_radio_arm-med",
         "http://s7.voscast.com:10196/",
         "http://163.172.7.220:8000/stream"
       ]
@@ -126,11 +129,11 @@
       "city": "Yerevan",
       "tags": ["music", "mix", "pop"],
       "lang": "hy",
+      "checked": true,
       "homepage": "https://lavradio.am/",
       "logo": "",
       "streams": [
         "https://eu.stream4cast.com/proxy/lavradiomix/stream",
-        "https://stream.pcradio.ru/lav_radio_mix-med",
         "http://163.172.7.220:8006/stream"
       ]
     },
@@ -141,11 +144,11 @@
       "city": "Yerevan",
       "tags": ["music", "pop", "hits"],
       "lang": "hy",
+      "checked": true,
       "homepage": "",
       "logo": "https://radiostationslive.com/uploads/2024/01/64026.v8.png",
       "streams": [
         "https://eu.stream4cast.com/proxy/mfmradio/stream",
-        "https://stream.pcradio.ru/mfm_am-med",
         "http://163.172.7.220:8012/stream"
       ]
     },
@@ -167,11 +170,11 @@
       "city": "Yerevan",
       "tags": ["music", "rock", "alternative"],
       "lang": "hy",
+      "checked": true,
       "homepage": "",
       "logo": "https://radiostationslive.com/uploads/2024/01/91668.v7.png",
       "streams": [
         "https://eu.stream4cast.com/proxy/xfmradio/stream",
-        "https://stream.pcradio.ru/rad_xfmradarm-med",
         "http://eu.stream4cast.com:8050/stream"
       ]
     },
@@ -182,6 +185,7 @@
       "city": "Yerevan",
       "tags": ["music", "dance", "hits"],
       "lang": "hy",
+      "checked": true,
       "homepage": "",
       "logo": "https://radiostationslive.com/uploads/2024/01/91669.v7.png",
       "streams": ["https://eu.stream4cast.com/proxy/energyfm/stream"]
@@ -193,12 +197,12 @@
       "city": "Yerevan",
       "tags": ["music", "pop", "armenian"],
       "lang": "hy",
+      "checked": true,
       "homepage": "",
       "logo": "https://radiostationslive.com/uploads/2024/01/98691.v4.png",
       "streams": [
         "https://eu1.stream4cast.com/proxy/arradioi/stream",
-        "http://199.195.194.92:8029/stream.mp3",
-        "http://199.195.194.92:8029/"
+        "http://199.195.194.92:8029/stream.mp3"
       ]
     },
     {
@@ -209,11 +213,12 @@
       "city": "Yerevan",
       "tags": ["talk", "music", "armenian"],
       "lang": "hy",
+      "checked": true,
       "homepage": "",
       "logo": "https://radiostationslive.com/uploads/2024/01/53447.v12.png",
       "streams": [
         "https://eu1.stream4cast.com/proxy/vemradio/stream",
-        "https://stream.pcradio.ru/vem_am-med",
+        "http://37.157.217.141:8000/live",
         "http://93.94.223.140:8000/live"
       ]
     },
@@ -224,12 +229,12 @@
       "city": "Yerevan",
       "tags": ["music", "pop"],
       "lang": "hy",
+      "checked": true,
       "homepage": "",
       "logo": "https://radiostationslive.com/uploads/2024/01/99190.v2.png",
       "streams": [
-        "https://stream.pcradio.ru/marshall_am-med",
-        "http://eu.stream4cast.com:8030/stream.mp3",
         "http://eu.stream4cast.com:8030/stream",
+        "http://eu.stream4cast.com:8030/stream.mp3",
         "http://163.172.7.220:8030/stream.mp3"
       ]
     },
@@ -240,11 +245,11 @@
       "city": "Yerevan",
       "tags": ["music", "armenian"],
       "lang": "hy",
+      "checked": true,
       "homepage": "",
       "logo": "https://radiostationslive.com/uploads/2024/01/42961.v8.png",
       "streams": [
         "https://eu.stream4cast.com/proxy/rmirzakh/stream",
-        "https://stream.pcradio.ru/radiofama_am-med",
         "http://eu.stream4cast.com:8036/stream/"
       ]
     },
@@ -255,10 +260,10 @@
       "city": "Yerevan",
       "tags": ["music", "armenian", "pop"],
       "lang": "hy",
+      "checked": true,
       "homepage": "",
       "logo": "https://radiostationslive.com/uploads/2024/01/72193.v7.png",
       "streams": [
-        "https://stream.pcradio.ru/radio_jan_907-med",
         "http://s7.voscast.com:10258/",
         "http://streams4.museter.com:8216/"
       ]
@@ -270,12 +275,37 @@
       "city": "Yerevan",
       "tags": ["music", "armenian"],
       "lang": "hy",
+      "checked": true,
       "homepage": "https://radioyan.am/",
       "logo": "https://radiostationslive.com/uploads/2024/01/42879.v19.png",
       "streams": [
-        "http://stream.radioyan.am:8000/",
-        "http://83.169.36.75:8000/stream"
+        "http://83.169.36.75:8000/stream",
+        "http://stream.radioyan.am:8000/"
       ]
+    },
+    {
+      "id": "radio-yan-patriotic",
+      "name": "Radio Yan — Patriotic",
+      "freq": "",
+      "city": "Yerevan",
+      "tags": ["armenian", "folk", "patriotic"],
+      "lang": "hy",
+      "checked": true,
+      "homepage": "https://radioyan.am/",
+      "logo": "",
+      "streams": ["http://83.169.36.75:8001/stream"]
+    },
+    {
+      "id": "radio-yan-greek",
+      "name": "Radio Yan — Greek",
+      "freq": "",
+      "city": "Yerevan",
+      "tags": ["music", "greek"],
+      "lang": "el",
+      "checked": true,
+      "homepage": "https://radioyan.am/",
+      "logo": "",
+      "streams": ["http://83.169.36.75:8002/stream"]
     },
     {
       "id": "radio-yeraz",
@@ -285,6 +315,7 @@
       "city": "Yerevan",
       "tags": ["music", "armenian"],
       "lang": "hy",
+      "checked": true,
       "homepage": "",
       "logo": "https://radiostationslive.com/uploads/2024/01/42878.v7.png",
       "streams": [
@@ -300,21 +331,20 @@
       "city": "Yerevan",
       "tags": ["news", "talk"],
       "lang": "hy",
+      "checked": true,
       "homepage": "",
       "logo": "https://radiostationslive.com/uploads/2024/01/72211.v6.png",
-      "streams": [
-        "https://stream.pcradio.ru/lratvakan_1065-med",
-        "http://212.34.233.78:8000/live"
-      ]
+      "streams": ["http://212.34.233.78:8000/live"]
     },
     {
       "id": "impuls-radio",
-      "name": "Impuls Radio / Horovel",
+      "name": "Impuls Radio",
       "nameHy": "Ռադիո Իմպուլս",
       "freq": "",
       "city": "Yerevan",
       "tags": ["folk", "music"],
-      "lang": "hy",
+      "lang": "ru",
+      "checked": true,
       "homepage": "",
       "logo": "https://radiostationslive.com/uploads/2024/01/42890.v4.png",
       "streams": ["http://212.34.233.78:8005/music"]
@@ -354,6 +384,7 @@
       "city": "Yerevan",
       "tags": ["christian", "talk"],
       "lang": "hy",
+      "checked": true,
       "homepage": "https://radiomariam.am/",
       "logo": "https://radiostationslive.com/uploads/2024/01/43013.v9.png",
       "streams": [
@@ -394,11 +425,12 @@
       "city": "Yerevan",
       "tags": ["music", "pop"],
       "lang": "hy",
+      "checked": true,
       "homepage": "",
       "logo": "https://radiostationslive.com/uploads/2024/01/67159.v8.png",
       "streams": [
-        "http://14842.cloudrad.io:9536/live",
-        "http://89.163.246.155:8000/fm105.5"
+        "http://89.163.246.155:8000/fm105.5",
+        "http://14842.cloudrad.io:9536/live"
       ]
     },
     {
@@ -420,20 +452,23 @@
       "city": "Yerevan",
       "tags": ["music", "lounge"],
       "lang": "ru",
+      "checked": true,
       "homepage": "",
       "logo": "https://radiostationslive.com/uploads/2024/01/42881.v2.png",
       "streams": ["http://icecast.yerevannights.com/YerevanNights"]
     },
     {
       "id": "sputnik-armenia",
-      "name": "Sputnik Armenia / City FM",
+      "name": "Sputnik Armenia",
       "freq": "",
       "city": "Yerevan",
       "tags": ["news", "talk"],
       "lang": "ru",
+      "checked": true,
       "homepage": "https://ru.armeniasputnik.am/",
       "logo": "https://radiostationslive.com/uploads/2024/01/67187.v5.png",
       "streams": [
+        "https://icecast-rian.cdnvideo.ru/voicearm1",
         "https://riavoice.gcdn.co/voicearm1",
         "https://voicecdn.sputnikimages.com/voicearm1"
       ]
@@ -445,9 +480,13 @@
       "city": "Yerevan",
       "tags": ["music", "shanson"],
       "lang": "ru",
+      "checked": true,
       "homepage": "",
       "logo": "https://radiostationslive.com/uploads/2024/01/72213.v5.png",
-      "streams": ["http://eu.stream4cast.com:8070/stream.mp3"]
+      "streams": [
+        "http://eu.stream4cast.com:8070/stream",
+        "http://eu.stream4cast.com:8070/stream.mp3"
+      ]
     },
     {
       "id": "nor-radyo",
@@ -456,6 +495,7 @@
       "city": "Istanbul",
       "tags": ["diaspora", "music", "armenian"],
       "lang": "hy",
+      "checked": true,
       "homepage": "https://www.norradyo.com/",
       "logo": "https://radiostationslive.com/uploads/2024/01/42957.v4.png",
       "streams": [
@@ -470,6 +510,7 @@
       "city": "Yerevan",
       "tags": ["music", "armenian"],
       "lang": "hy",
+      "checked": true,
       "homepage": "",
       "logo": "https://radiostationslive.com/uploads/2024/01/43118.v3.png",
       "streams": [
@@ -515,6 +556,21 @@
       "streams": ["https://cast5.my-control-panel.com/proxy/mher/stream"]
     },
     {
+      "id": "mix-fm",
+      "name": "Mix FM / Radio MIG",
+      "freq": "",
+      "city": "Yerevan",
+      "tags": ["music", "mix"],
+      "lang": "hy",
+      "checked": true,
+      "homepage": "",
+      "logo": "",
+      "streams": [
+        "http://mix.am:8000/mig",
+        "http://78.159.102.100:6230/"
+      ]
+    },
+    {
       "id": "armenian-national-radio",
       "name": "Armenian National Radio",
       "freq": "",
@@ -546,17 +602,6 @@
       "homepage": "",
       "logo": "",
       "streams": ["http://mix.am:8000/Star"]
-    },
-    {
-      "id": "radio-mig",
-      "name": "Radio MIG",
-      "freq": "",
-      "city": "Yerevan",
-      "tags": ["music"],
-      "lang": "hy",
-      "homepage": "",
-      "logo": "",
-      "streams": ["http://78.159.102.100:6230/"]
     },
     {
       "id": "diliradio",
@@ -601,6 +646,7 @@
       "city": "Yerevan",
       "tags": ["music", "reggae", "web"],
       "lang": "hy",
+      "checked": true,
       "homepage": "https://imusic.am/",
       "logo": "https://radiostationslive.com/uploads/2024/01/42970.v4.png",
       "streams": ["https://radio.imusic.am/jammin.mp3"]
@@ -645,6 +691,7 @@
       "city": "Diaspora",
       "tags": ["diaspora", "music", "web"],
       "lang": "hy",
+      "checked": true,
       "homepage": "",
       "logo": "https://radiostationslive.com/uploads/2024/01/72192.v4.png",
       "streams": ["http://107.170.215.243:8550/"]
@@ -667,6 +714,7 @@
       "city": "Diaspora",
       "tags": ["christian", "diaspora", "talk"],
       "lang": "hy",
+      "checked": true,
       "homepage": "",
       "logo": "https://radiostationslive.com/uploads/2024/01/43015.v3.png",
       "streams": ["https://streams.radio.co/sa0bf8ec29/listen"]
@@ -678,6 +726,7 @@
       "city": "Diaspora",
       "tags": ["christian", "diaspora"],
       "lang": "hy",
+      "checked": true,
       "homepage": "",
       "logo": "https://radiostationslive.com/uploads/2024/01/72215.v4.png",
       "streams": ["https://s8.myradiostream.com/15554/listen.mp3"]

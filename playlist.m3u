@@ -1,30 +1,27 @@
 #EXTM3U
 # Hydio - Armenian radio stations
-# Generated from stations.json (2026-07-29) - do not edit by hand.
+# Generated from stations.json (2026-08-02) - do not edit by hand.
 # Edit stations.json, then run: node tools/generate-playlist.js
 #
 # One entry per station, primary stream first. Alternate endpoints for the
 # same station follow as `# alt:` comments; the web app tries them in order.
 
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/42836.v15.png" group-title="news",Public Radio of Armenia 107.7 FM
-https://stream.pcradio.ru/armradio_am-med
+http://178.160.193.131:8000/stream
 # alt: http://31.7.166.59:8000/stream
 # alt: http://37.252.79.131:8000/stream
 # alt: http://163.172.7.166:8052/stream
 
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/42832.v8.png" group-title="music",Radio Van 103.0 FM
-https://stream.pcradio.ru/radiovan_fm-med
+http://media.radiovan.am:8000/64_stereo
 # alt: http://media.radiovan.am:8000/96_stereo
-# alt: http://media.radiovan.am:8000/64_stereo
 
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/42894.v7.png" group-title="music",Radio Hay 104.1 FM
-https://stream.pcradio.ru/rad_hyfmarm-med
-# alt: http://14678.cloudrad.io:9440/live
+http://14678.cloudrad.io:9440/live
 # alt: http://51.158.21.33:8000/radiohay
 
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/42839.v5.png" group-title="music",Radio Aurora 100.7 FM
 https://am.radioaurora.am/al.mp3
-# alt: https://stream.pcradio.ru/radioaurora_am-med
 # alt: http://am.radioaurora.am:8010/al.mp3
 # alt: http://stream.radioaurora.am:8050/
 
@@ -37,18 +34,15 @@ https://am.radioaurora.am/jz
 
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/42870.v13.png" group-title="music",Lav Radio 106.9 FM
 https://eu.stream4cast.com/proxy/lavradio/stream
-# alt: https://stream.pcradio.ru/lav_radio_arm-med
 # alt: http://s7.voscast.com:10196/
 # alt: http://163.172.7.220:8000/stream
 
 #EXTINF:-1 group-title="music",Lav Radio Mix
 https://eu.stream4cast.com/proxy/lavradiomix/stream
-# alt: https://stream.pcradio.ru/lav_radio_mix-med
 # alt: http://163.172.7.220:8006/stream
 
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/64026.v8.png" group-title="music",MFM Music Radio
 https://eu.stream4cast.com/proxy/mfmradio/stream
-# alt: https://stream.pcradio.ru/mfm_am-med
 # alt: http://163.172.7.220:8012/stream
 
 #EXTINF:-1 group-title="music",MFM Music Radio — Kaiser
@@ -56,7 +50,6 @@ http://eu.stream4cast.com:8023/
 
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/91668.v7.png" group-title="music",Radio XFM
 https://eu.stream4cast.com/proxy/xfmradio/stream
-# alt: https://stream.pcradio.ru/rad_xfmradarm-med
 # alt: http://eu.stream4cast.com:8050/stream
 
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/91669.v7.png" group-title="music",Radio Energy Yerevan
@@ -65,42 +58,43 @@ https://eu.stream4cast.com/proxy/energyfm/stream
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/98691.v4.png" group-title="music",Yerevan FM 101.9 FM
 https://eu1.stream4cast.com/proxy/arradioi/stream
 # alt: http://199.195.194.92:8029/stream.mp3
-# alt: http://199.195.194.92:8029/
 
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/53447.v12.png" group-title="talk",Vem Radio 91.1 FM
 https://eu1.stream4cast.com/proxy/vemradio/stream
-# alt: https://stream.pcradio.ru/vem_am-med
+# alt: http://37.157.217.141:8000/live
 # alt: http://93.94.223.140:8000/live
 
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/99190.v2.png" group-title="music",Radio Marshall 103.5 FM
-https://stream.pcradio.ru/marshall_am-med
+http://eu.stream4cast.com:8030/stream
 # alt: http://eu.stream4cast.com:8030/stream.mp3
-# alt: http://eu.stream4cast.com:8030/stream
 # alt: http://163.172.7.220:8030/stream.mp3
 
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/42961.v8.png" group-title="music",Radio Fama
 https://eu.stream4cast.com/proxy/rmirzakh/stream
-# alt: https://stream.pcradio.ru/radiofama_am-med
 # alt: http://eu.stream4cast.com:8036/stream/
 
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/72193.v7.png" group-title="music",Radio Jan 90.7 FM
-https://stream.pcradio.ru/radio_jan_907-med
-# alt: http://s7.voscast.com:10258/
+http://s7.voscast.com:10258/
 # alt: http://streams4.museter.com:8216/
 
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/42879.v19.png" group-title="music",Radio Yan 90.1 FM
-http://stream.radioyan.am:8000/
-# alt: http://83.169.36.75:8000/stream
+http://83.169.36.75:8000/stream
+# alt: http://stream.radioyan.am:8000/
+
+#EXTINF:-1 group-title="armenian",Radio Yan — Patriotic
+http://83.169.36.75:8001/stream
+
+#EXTINF:-1 group-title="music",Radio Yan — Greek
+http://83.169.36.75:8002/stream
 
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/42878.v7.png" group-title="music",Radio Yeraz
 http://149.255.60.194:8008/stream
 # alt: http://149.255.59.164:8008/64
 
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/72211.v6.png" group-title="news",Lratvakan Radio 106.5 FM
-https://stream.pcradio.ru/lratvakan_1065-med
-# alt: http://212.34.233.78:8000/live
+http://212.34.233.78:8000/live
 
-#EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/42890.v4.png" group-title="folk",Impuls Radio / Horovel
+#EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/42890.v4.png" group-title="folk",Impuls Radio
 http://212.34.233.78:8005/music
 
 #EXTINF:-1 group-title="music",Im Radio 103.8 FM
@@ -123,8 +117,8 @@ http://109.169.15.16:15962/
 # alt: http://109.73.65.69:3944/stream.nsv
 
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/67159.v8.png" group-title="music",FM 105.5 105.5 FM
-http://14842.cloudrad.io:9536/live
-# alt: http://89.163.246.155:8000/fm105.5
+http://89.163.246.155:8000/fm105.5
+# alt: http://14842.cloudrad.io:9536/live
 
 #EXTINF:-1 group-title="music",POP FM
 http://163.172.7.166:8096/stream
@@ -132,12 +126,14 @@ http://163.172.7.166:8096/stream
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/42881.v2.png" group-title="music",Yerevan Nights
 http://icecast.yerevannights.com/YerevanNights
 
-#EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/67187.v5.png" group-title="news",Sputnik Armenia / City FM
-https://riavoice.gcdn.co/voicearm1
+#EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/67187.v5.png" group-title="news",Sputnik Armenia
+https://icecast-rian.cdnvideo.ru/voicearm1
+# alt: https://riavoice.gcdn.co/voicearm1
 # alt: https://voicecdn.sputnikimages.com/voicearm1
 
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/72213.v5.png" group-title="music",Radio Shanson Armenia
-http://eu.stream4cast.com:8070/stream.mp3
+http://eu.stream4cast.com:8070/stream
+# alt: http://eu.stream4cast.com:8070/stream.mp3
 
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/42957.v4.png" group-title="diaspora",Nor Radyo
 https://www.norradyo.com:8000/live
@@ -157,6 +153,10 @@ https://listen.shoutcast.com/loveradioyerevan
 #EXTINF:-1 tvg-logo="https://radiostationslive.com/uploads/2024/01/128758.v8.png" group-title="music",NSHKHAR
 https://cast5.my-control-panel.com/proxy/mher/stream
 
+#EXTINF:-1 group-title="music",Mix FM / Radio MIG
+http://mix.am:8000/mig
+# alt: http://78.159.102.100:6230/
+
 #EXTINF:-1 group-title="music",Armenian National Radio
 http://mix.am:8000/anr24
 
@@ -165,9 +165,6 @@ http://mix.am:8000/Smile
 
 #EXTINF:-1 group-title="music",Star FM
 http://mix.am:8000/Star
-
-#EXTINF:-1 group-title="music",Radio MIG
-http://78.159.102.100:6230/
 
 #EXTINF:-1 group-title="music",DiliRadio
 http://diliradio.out.airtime.pro:8000/diliradio_a

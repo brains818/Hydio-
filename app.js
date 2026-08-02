@@ -11,12 +11,14 @@ const STORE = {
   muted: "hydio.muted",
   last: "hydio.lastStation",
   favs: "hydio.favorites",
-  health: "hydio.health",
+  // Versioned: bumping this discards health results cached against an older
+  // station list (or gathered somewhere that couldn't load audio at all).
+  health: "hydio.health.v2",
 };
 
 const CONNECT_TIMEOUT_MS = 9000;
-const PROBE_TIMEOUT_MS = 7000;
-const PROBE_CONCURRENCY = 5;
+const PROBE_TIMEOUT_MS = 5000;
+const PROBE_CONCURRENCY = 8;
 
 const el = (id) => document.getElementById(id);
 
@@ -53,6 +55,10 @@ let connectTimer = null;
 let sleepTimer = null;
 let query = "";
 let filter = "all";
+/* Whether anything has ever played or probed successfully here. Until it has,
+ * a failure says more about the environment than about the station, so we
+ * don't record "no answer" against it. */
+let anySuccess = false;
 
 const favorites = new Set(readJSON(STORE.favs, []));
 const health = readJSON(STORE.health, {}); // id -> "ok" | "dead"
@@ -225,7 +231,8 @@ function logoNode(station, size) {
 }
 
 function render() {
-  visible = stations.filter(matches);
+  // Curated-list stations first: they're the ones most likely to still play.
+  visible = stations.filter(matches).sort((a, b) => (b.checked ? 1 : 0) - (a.checked ? 1 : 0));
   listEl.innerHTML = "";
   emptyEl.hidden = visible.length > 0;
 
@@ -269,6 +276,11 @@ function card(station) {
     const p = document.createElement("span");
     p.className = "pill";
     p.textContent = tag;
+    pills.appendChild(p);
+  }
+  if (station.checked) {
+    const p = pill("curated", "pill-chk");
+    p.title = "Primary stream comes from a curated, checked list";
     pills.appendChild(p);
   }
   if (blocked) pills.appendChild(pill("http only", "pill-warn"));
@@ -354,9 +366,11 @@ function playStation(id, streamIdx = 0) {
     return;
   }
   if (streamIdx >= urls.length) {
-    health[station.id] = "dead";
-    writeJSON(STORE.health, health);
-    setState(`All ${urls.length} failed — tap ↗ to play it`);
+    if (anySuccess) {
+      health[station.id] = "dead";
+      writeJSON(STORE.health, health);
+    }
+    setState(`Wouldn't play here — tap ↗ to open it`);
     render();
     return;
   }
@@ -452,6 +466,7 @@ audio.addEventListener("playing", () => {
   clearTimeout(connectTimer);
   playPauseBtn.textContent = "⏸";
   setState("Playing");
+  anySuccess = true;
   if (activeId) {
     health[activeId] = "ok";
     writeJSON(STORE.health, health);
@@ -581,32 +596,55 @@ function probe(url) {
 
 async function probeStation(station) {
   for (const url of playable(station)) {
-    if (await probe(url)) return "ok";
+    if (await probe(url)) {
+      anySuccess = true;
+      return "ok";
+    }
   }
   return "dead";
 }
 
 checkAllBtn.addEventListener("click", async () => {
   checkAllBtn.disabled = true;
+
+  // Always start from a clean slate so a run can never show stale verdicts.
+  for (const key of Object.keys(health)) delete health[key];
+  render();
+
   const targets = stations.filter((s) => playable(s).length > 0);
   let done = 0;
+
+  // Results are held aside until the run finishes. Committing them as they
+  // arrive would flash "no answer" on stations the run is about to exonerate.
+  const results = {};
 
   const queue = [...targets];
   const worker = async () => {
     while (queue.length) {
       const station = queue.shift();
-      health[station.id] = await probeStation(station);
+      results[station.id] = await probeStation(station);
       done += 1;
       statusEl.textContent = `Checking streams… ${done}/${targets.length}`;
-      render();
     }
   };
 
   await Promise.all(Array.from({ length: PROBE_CONCURRENCY }, worker));
-  writeJSON(STORE.health, health);
 
-  const ok = targets.filter((s) => health[s.id] === "ok").length;
-  statusEl.textContent = `${ok} of ${targets.length} checked stations responded. Results are cached locally.`;
+  const ok = targets.filter((s) => results[s.id] === "ok").length;
+
+  // Nothing at all responding across dozens of independent hosts means this
+  // page can't load external audio, not that every station is down. Reporting
+  // them all dead would be actively misleading, so discard the run.
+  if (ok === 0 && targets.length >= 5) {
+    statusEl.textContent =
+      "No station responded — this page is blocked from loading external audio, so the check " +
+      "can't tell you anything about the stations. Use ↗ to play one, or run the app over http://.";
+  } else {
+    Object.assign(health, results);
+    writeJSON(STORE.health, health);
+    statusEl.textContent = `${ok} of ${targets.length} stations responded. Results are cached locally.`;
+  }
+
   checkAllBtn.disabled = false;
   render();
 });
