@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BrokerLease — shop vehicle leases by the day</title>
+  <meta name="description" content="Compare daily lease rates on new vehicles, priced for your ZIP code and refreshed every morning." />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="stylesheet" href="./assets/app.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b6bcb'/%3E%3Cpath d='M5 20h22l-3-7H8z' fill='white'/%3E%3Ccircle cx='11' cy='22' r='3' fill='white'/%3E%3Ccircle cx='21' cy='22' r='3' fill='white'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="#/" aria-label="BrokerLease home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M4 20h24l-3.5-8H7.5z"/><circle cx="11" cy="22.5" r="3.2"/><circle cx="21" cy="22.5" r="3.2"/></svg>
+        </span>
+        <span class="brand-text">
+          <strong>BrokerLease</strong>
+          <small>Daily lease rates by ZIP</small>
+        </span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#/browse" data-nav="/browse">Browse</a>
+        <a href="#/rates" data-nav="/rates">Today's rates</a>
+        <a href="#/compare" data-nav="/compare">Compare <span class="pill" id="compare-count" hidden>0</span></a>
+        <a href="#/garage" data-nav="/garage">Garage <span class="pill" id="saved-count" hidden>0</span></a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="zip-chip" id="zip-chip" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.6" class="hole"/></svg>
+          <span id="zip-chip-label">Set ZIP</span>
+        </button>
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Switch colour theme" title="Switch colour theme">
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+        <button type="button" class="icon-btn nav-toggle" id="nav-toggle" aria-label="Menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="rate-ticker" id="rate-ticker" aria-live="polite"></div>
+  </header>
+
+  <main id="main" class="site-main" tabindex="-1"></main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <div>
+        <strong>BrokerLease</strong>
+        <p>An independent lease brokerage demo. We quote, you drive — no dealership back-and-forth.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="#/browse">Browse inventory</a>
+        <a href="#/rates">Today's rate sheet</a>
+        <a href="#/how-it-works">How it works</a>
+        <a href="#/garage">Your garage</a>
+      </nav>
+      <p class="disclaimer">
+        Payments are estimates for comparison only. Money factors, residuals, incentives, taxes
+        and fees are modelled from published industry norms and refresh daily; they are not an
+        offer of credit and are not binding. Final terms come from the lender and dealer of record.
+      </p>
+    </div>
+  </footer>
+
+  <!-- ZIP dialog -->
+  <dialog id="zip-dialog" class="dialog" aria-labelledby="zip-dialog-title">
+    <form method="dialog" id="zip-form" class="dialog-body">
+      <h2 id="zip-dialog-title">Where will you be driving?</h2>
+      <p class="muted">
+        Lease rates change by market. Your ZIP sets the sales-tax method, registration and
+        documentation fees, dealer supply, and the transport charge to your driveway.
+      </p>
+      <label class="field">
+        <span>ZIP code</span>
+        <input type="text" id="zip-input" name="zip" inputmode="numeric" pattern="\d{5}"
+               maxlength="5" placeholder="e.g. 90210" autocomplete="postal-code" required />
+      </label>
+      <p class="field-error" id="zip-error" role="alert" hidden></p>
+      <div class="sample-zips" id="sample-zips"></div>
+      <div class="dialog-actions">
+        <button type="button" class="btn ghost" id="zip-cancel">Cancel</button>
+        <button type="submit" class="btn primary">Use this ZIP</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast-stack" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

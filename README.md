@@ -1,3 +1,15 @@
+# Hydio
+
+This repository holds two independent, buildless web apps:
+
+- **`leasing/`** — [BrokerLease](leasing/README.md), a vehicle-leasing storefront
+  that prices every listing as an all-in daily rate for the shopper's ZIP code,
+  on a rate board that refreshes daily. Serve the repo root and open
+  `/leasing/`.
+- **the root files** — the Armenian radio player documented below.
+
+---
+
 # Hydio - Armenian Radio
 
 A simple, no-build-step web app that plays radio stations from an editable
