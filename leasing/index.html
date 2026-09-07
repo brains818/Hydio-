@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>BrokerLease — shop vehicle leases by the day</title>
-  <meta name="description" content="Compare daily lease rates on new vehicles, priced for your ZIP code and refreshed every morning." />
+  <title>BrokerLease</title>
+  <meta name="description" content="Compare daily lease rates on new vehicles across Southern California, priced for your ZIP code district tax and refreshed every morning." />
   <meta name="color-scheme" content="light dark" />
   <link rel="stylesheet" href="./assets/app.css" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b6bcb'/%3E%3Cpath d='M5 20h22l-3-7H8z' fill='white'/%3E%3Ccircle cx='11' cy='22' r='3' fill='white'/%3E%3Ccircle cx='21' cy='22' r='3' fill='white'/%3E%3C/svg%3E" />
@@ -20,7 +20,7 @@
         </span>
         <span class="brand-text">
           <strong>BrokerLease</strong>
-          <small>Daily lease rates by ZIP</small>
+          <small>Southern California · daily rates</small>
         </span>
       </a>
 
@@ -53,7 +53,7 @@
     <div class="shell footer-inner">
       <div>
         <strong>BrokerLease</strong>
-        <p>An independent lease brokerage demo. We quote, you drive — no dealership back-and-forth.</p>
+        <p>An independent Southern California lease brokerage demo, serving Los Angeles, Orange, San Diego, Riverside, San Bernardino, Imperial, Ventura and Santa Barbara counties. We quote, you drive — no dealership back-and-forth.</p>
       </div>
       <nav aria-label="Footer">
         <a href="#/browse">Browse inventory</a>
@@ -62,9 +62,10 @@
         <a href="#/garage">Your garage</a>
       </nav>
       <p class="disclaimer">
-        Payments are estimates for comparison only. Money factors, residuals, incentives, taxes
-        and fees are modelled from published industry norms and refresh daily; they are not an
-        offer of credit and are not binding. Final terms come from the lender and dealer of record.
+        Southern California service area only. Payments are estimates for comparison: money
+        factors, residuals, incentives, district tax rates and DMV fees are modelled from published
+        schedules and refresh daily. They are not an offer of credit, not tax advice, and not
+        binding. Final terms come from the lender and dealer of record.
       </p>
     </div>
   </footer>
@@ -72,15 +73,16 @@
   <!-- ZIP dialog -->
   <dialog id="zip-dialog" class="dialog" aria-labelledby="zip-dialog-title">
     <form method="dialog" id="zip-form" class="dialog-body">
-      <h2 id="zip-dialog-title">Where will you be driving?</h2>
+      <h2 id="zip-dialog-title">Where in SoCal are you registering?</h2>
       <p class="muted">
-        Lease rates change by market. Your ZIP sets the sales-tax method, registration and
-        documentation fees, dealer supply, and the transport charge to your driveway.
+        California taxes a lease by district, not by state. Your ZIP sets the sales-tax rate
+        applied to every payment, the dealer supply near you, and the transport charge to your
+        driveway.
       </p>
       <label class="field">
         <span>ZIP code</span>
         <input type="text" id="zip-input" name="zip" inputmode="numeric" pattern="\d{5}"
-               maxlength="5" placeholder="e.g. 90210" autocomplete="postal-code" required />
+               maxlength="5" placeholder="e.g. 90401" autocomplete="postal-code" required />
       </label>
       <p class="field-error" id="zip-error" role="alert" hidden></p>
       <div class="sample-zips" id="sample-zips"></div>

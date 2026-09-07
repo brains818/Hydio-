@@ -2,7 +2,6 @@
 
 import { esc, money, moneyCents, num, pct, mf, mileageLabel } from '../lib/format.js';
 import { vehicleArt } from '../lib/art.js';
-import { taxMethodLabel } from '../data/geo.js';
 
 export function fuelLabel(fuel) {
   return { gas: 'Gas', hybrid: 'Hybrid', ev: 'Electric' }[fuel] ?? fuel;
@@ -80,9 +79,7 @@ export function zipGate(message = 'Enter a ZIP code to see rates.') {
 
 /** The full payment ledger for a quote. */
 export function paymentLedger(q, v) {
-  const taxRow = q.taxMethod === 'monthly'
-    ? `<tr><td>Sales tax (${pct(q.taxRate, 2)})</td><td>${moneyCents(q.monthlyTax)}</td></tr>`
-    : `<tr class="sub"><td>Sales tax</td><td>collected at signing</td></tr>`;
+  const taxRow = `<tr><td>${esc(q.taxCity)} sales tax (${pct(q.taxRate, 2)})</td><td>${moneyCents(q.monthlyTax)}</td></tr>`;
 
   return `
 <table class="ledger">
@@ -101,9 +98,9 @@ export function paymentLedger(q, v) {
     <tr><td>First month's payment</td><td>${moneyCents(q.monthlyPayment)}</td></tr>
     <tr><td>Cap cost reduction (your down payment)</td><td>${money(q.down)}</td></tr>
     <tr><td>Documentation fee</td><td>${money(q.docFee)}</td></tr>
-    <tr><td>Title, registration &amp; plates</td><td>${money(q.regFee)}</td></tr>
+    <tr><td>DMV title, registration &amp; plates<div class="faint">includes California VLF at 0.65% of price</div></td><td>${money(q.regFee)}</td></tr>
     <tr><td>Delivery to ${esc(q.zip)}</td><td>${q.transportFee ? money(q.transportFee) : 'Included'}</td></tr>
-    ${q.upfrontTax > 0 ? `<tr><td>Sales tax — ${esc(taxMethodLabel(q.taxMethod).toLowerCase())}</td><td>${money(q.upfrontTax)}</td></tr>` : ''}
+    ${q.upfrontTax > 0 ? `<tr><td>Sales tax on the cap cost reduction (${pct(q.taxRate, 2)})</td><td>${money(q.upfrontTax)}</td></tr>` : ''}
     <tr class="total"><td>Total due at signing</td><td>${money(q.driveOff)}</td></tr>
   </tbody>
 </table>

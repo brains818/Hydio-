@@ -1,6 +1,6 @@
 // rates.js — the full daily rate sheet for the shopper's ZIP.
 
-import { taxMethodLabel } from '../data/geo.js';
+import { taxNote } from '../data/geo.js';
 import { esc, money, moneyCents, num, pct, mf, longDate, mileageLabel } from '../lib/format.js';
 import { zipGate, pageHead, vehicleTitle } from '../ui/components.js';
 import { formatCountdown, msUntilRefresh } from '../lib/rates.js';
@@ -81,15 +81,16 @@ export function render(ctx) {
   </dl>
 
   <div class="notice info" style="margin-bottom:1.25rem">
-    <b>${esc(zip.stateName)} rules:</b> ${esc(taxMethodLabel(zip.tax.method))} at ${pct(zip.tax.rate, 2)}.
-    Documentation fee ${money(zip.docFee)}, title and registration ${money(zip.regFee)},
-    delivery ${zip.transportFee ? money(zip.transportFee) : 'included'}.
-    ${zip.evCredit ? `Electric vehicles also pick up a ${money(zip.evCredit)} state credit.` : ''}
+    <b>${esc(zip.city)} rules:</b> ${esc(taxNote(zip))}, applied to every monthly payment and to any
+    cash down at signing. California caps the dealer documentation fee at ${money(zip.docFee)};
+    DMV registration is charged on value, so it moves with the car.
+    Delivery ${zip.transportFee ? money(zip.transportFee) : 'included in this market'}.
+    ${zip.evCredit ? `Electric vehicles pick up a ${money(zip.evCredit)} California clean-vehicle credit.` : ''}
   </div>
 
   <div class="results-bar">
     <p class="muted" style="margin:0">${num(sorted.length)} models · sorted by daily rate</p>
-    <button type="button" class="btn sm" id="download-csv">Download this rate sheet (CSV)</button>
+    <button type="button" class="btn sm" id="copy-csv">Copy this rate sheet (CSV)</button>
   </div>
 
   <div class="table-wrap">
@@ -121,16 +122,30 @@ export function render(ctx) {
         countdown.textContent = formatCountdown(msUntilRefresh());
       }, 1000);
 
-      root.querySelector('#download-csv')?.addEventListener('click', () => {
-        const blob = new Blob([csvFor(sorted, zip, dateKey)], { type: 'text/csv;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `brokerlease-rates-${zip.zip}-${dateKey}.csv`;
-        document.body.append(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(url);
+      // Clipboard first: it works everywhere the app runs, including embedded
+      // contexts where a page-initiated file download is blocked outright.
+      const copyBtn = root.querySelector('#copy-csv');
+      copyBtn?.addEventListener('click', async () => {
+        const csv = csvFor(sorted, zip, dateKey);
+        const done = (label) => {
+          copyBtn.textContent = label;
+          setTimeout(() => { copyBtn.textContent = 'Copy this rate sheet (CSV)'; }, 2400);
+        };
+        try {
+          await navigator.clipboard.writeText(csv);
+          done(`Copied ${sorted.length} rows`);
+        } catch {
+          // No clipboard permission — fall back to a plain-text window the
+          // shopper can select and copy by hand.
+          const w = window.open('', '_blank');
+          if (w) {
+            w.document.write(`<pre>${csv.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</pre>`);
+            w.document.close();
+            done('Opened in a new tab');
+          } else {
+            done('Copy blocked by browser');
+          }
+        }
       });
     },
   };

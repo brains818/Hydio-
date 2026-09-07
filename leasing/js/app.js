@@ -1,7 +1,7 @@
 // app.js — bootstrap: theme, ZIP capture, routing, and the render loop.
 
 import { VEHICLES } from './data/vehicles.js';
-import { lookupZip, isValidZip, SAMPLE_ZIPS } from './data/geo.js';
+import { lookupZip, isValidZip, SAMPLE_ZIPS, SERVICE_AREA } from './data/geo.js';
 import { quote } from './lib/pricing.js';
 import { boardWithTrend, rateDateKey, msUntilRefresh, formatCountdown } from './lib/rates.js';
 import { moneyCents, esc, longDate } from './lib/format.js';
@@ -48,7 +48,7 @@ function applyTheme() {
 
 function paintHeader(ctx) {
   const zipLabel = document.getElementById('zip-chip-label');
-  zipLabel.textContent = ctx.zip ? `${ctx.zip.zip} · ${ctx.zip.stateCode}` : 'Set ZIP';
+  zipLabel.textContent = ctx.zip ? `${ctx.zip.zip} · ${ctx.zip.city}` : 'Set ZIP';
   document.getElementById('zip-chip').title = ctx.zip
     ? `Quoting for ${ctx.zip.market}`
     : 'Set your ZIP code to see rates';
@@ -177,7 +177,9 @@ function commitZip(value) {
   }
   const resolved = lookupZip(clean);
   if (!resolved) {
-    error.textContent = `We don't have a lender program for ${clean} yet. Try a nearby ZIP.`;
+    error.textContent =
+      `${clean} is outside our service area. We deliver across Southern California — `
+      + `${SERVICE_AREA.counties.slice(0, -1).join(', ')} and ${SERVICE_AREA.counties.at(-1)} counties.`;
     error.hidden = false;
     return false;
   }

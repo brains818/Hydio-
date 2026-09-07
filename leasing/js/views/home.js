@@ -1,10 +1,11 @@
 // home.js — landing page: ZIP capture, today's board, and featured daily rates.
 
 import { VEHICLES, BODIES } from '../data/vehicles.js';
-import { SAMPLE_ZIPS, SERVICED_STATE_COUNT, lookupZip } from '../data/geo.js';
+import { SAMPLE_ZIPS, SERVICE_AREA, lookupZip, taxRateRange } from '../data/geo.js';
+import { quote } from '../lib/pricing.js';
 import { esc, money, moneyCents, longDate, num } from '../lib/format.js';
 import { vehicleArt } from '../lib/art.js';
-import { vehicleCard, zipGate, miniQuote, vehicleTitle } from '../ui/components.js';
+import { vehicleCard, miniQuote, vehicleTitle } from '../ui/components.js';
 import { setZip } from '../lib/store.js';
 import { navigate } from '../lib/router.js';
 
@@ -14,18 +15,18 @@ function heroCard(ctx) {
     return `
 <aside class="hero-card">
   <div class="hero-card-head">
-    <h3>Today's national board</h3>
+    <h3>Today's SoCal board</h3>
     <span class="faint">${esc(longDate(dateKey))}</span>
   </div>
   <dl class="stat-tiles">
     <div class="tile"><dt>Market index</dt><dd>${board.index.toFixed(2)}</dd></div>
     <div class="tile"><dt>Lease cash</dt><dd>${Math.round(board.incentiveMult * 100)}<small>% of program</small></dd></div>
     <div class="tile"><dt>Models quoted</dt><dd>${VEHICLES.length}</dd></div>
-    <div class="tile"><dt>Markets</dt><dd>${SERVICED_STATE_COUNT}<small> states</small></dd></div>
+    <div class="tile"><dt>Submarkets</dt><dd>${SERVICE_AREA.submarketCount}<small> in SoCal</small></dd></div>
   </dl>
   <p class="faint" style="margin-top:0.9rem;margin-bottom:0">
-    Add a ZIP code and every number on the site re-prices to that market — tax method,
-    fees, dealer supply and delivery included.
+    Add a ZIP and every number re-prices to that city — district sales tax, dealer supply
+    and the drive from the delivering store included.
   </p>
 </aside>`;
   }
@@ -56,14 +57,19 @@ function heroCard(ctx) {
 export function render(ctx) {
   const { zip, dateKey } = ctx;
 
-  const featured = zip
+  // With no ZIP yet, the page still opens on real listings rather than an empty
+  // gate — priced for a sample market and labelled as such.
+  const previewZip = zip ?? lookupZip(SAMPLE_ZIPS[0]);
+  const pool = zip
     ? ctx.priced
-        .slice()
-        .sort((a, b) => (b.q.isHotDeal - a.q.isHotDeal) || (a.q.dailyRate - b.q.dailyRate))
-        .slice(0, 6)
-        .map(({ v, q }) => vehicleCard(v, q, ctx.state))
-        .join('')
-    : '';
+    : VEHICLES.map((v) => ({ v, q: quote(v, previewZip, ctx.state.config, dateKey) }));
+
+  const featured = pool
+    .slice()
+    .sort((a, b) => (b.q.isHotDeal - a.q.isHotDeal) || (a.q.dailyRate - b.q.dailyRate))
+    .slice(0, 6)
+    .map(({ v, q }) => vehicleCard(v, q, ctx.state))
+    .join('');
 
   const bodyLinks = BODIES.map(
     (b) => `<a class="chip-btn" href="#/browse?body=${b.id}">${esc(b.label)}</a>`,
@@ -75,16 +81,16 @@ export function render(ctx) {
   <div class="shell hero-grid">
     <div>
       <span class="eyebrow"><span class="live-dot"></span> Rates for ${esc(longDate(dateKey))}</span>
-      <h1>Lease a vehicle by the day, priced for your ZIP code.</h1>
+      <h1>Southern California lease rates, by the day.</h1>
       <p class="lede">
-        We are a lease broker: we pull the same programs the dealers do, add the taxes and fees
-        your state actually charges, and show you one honest number — what the car costs you per
-        day, all in. The board refreshes every morning.
+        We broker leases from Santa Barbara to the border. We pull the same lender programs the
+        dealers do, add the district tax your city actually charges, and show one honest number —
+        what the car costs you per day, all in. The board refreshes every morning.
       </p>
 
       <form class="zip-search" id="hero-zip-form" novalidate>
         <input type="text" name="zip" inputmode="numeric" maxlength="5"
-               placeholder="Enter your ZIP code" aria-label="ZIP code"
+               placeholder="SoCal ZIP code" aria-label="ZIP code"
                autocomplete="postal-code" value="${esc(ctx.state.zip)}" />
         <button class="btn primary lg" type="submit">See today's rates</button>
       </form>
@@ -97,7 +103,7 @@ export function render(ctx) {
 
       <div class="hero-trust">
         <div><strong>${VEHICLES.length}</strong><span>models on program</span></div>
-        <div><strong>${SERVICED_STATE_COUNT}</strong><span>states quoted</span></div>
+        <div><strong>${SERVICE_AREA.countyCount}</strong><span>SoCal counties</span></div>
         <div><strong>Daily</strong><span>rate refresh</span></div>
         <div><strong>$0</strong><span>broker fee to shop</span></div>
       </div>
@@ -110,20 +116,25 @@ export function render(ctx) {
   <section class="section">
     <div class="section-head">
       <div>
-        <h2>${zip ? `Today's best rates near ${esc(zip.market)}` : "Today's featured leases"}</h2>
+        <h2>${zip ? `Today's best rates near ${esc(zip.market)}` : "Today's best rates"}</h2>
         <p class="muted">
           ${zip
-            ? `Quoted for ${esc(zip.zip)} at 36 months, 12k miles a year, ${money(ctx.state.config.down)} down.`
-            : 'Set a ZIP code to price these for your market.'}
+            ? `Quoted for ${esc(zip.zip)} at ${ctx.state.config.term} months, 12k miles a year, ${money(ctx.state.config.down)} down.`
+            : `Example pricing for ${esc(previewZip.zip)} — ${esc(previewZip.market)}. Add your ZIP above for local rates.`}
         </p>
       </div>
-      ${zip ? '<a class="btn" href="#/browse">Browse all inventory</a>' : ''}
+      <a class="btn" href="#/browse">Browse all inventory</a>
     </div>
-    ${zip ? `<div class="grid grid-cards">${featured}</div>` : zipGate('Enter a ZIP code to see today’s rates')}
+    <div class="grid grid-cards">${featured}</div>
   </section>
 
   <section class="section">
-    <div class="section-head"><h2>Shop by body style</h2></div>
+    <div class="section-head">
+      <div>
+        <h2>Shop by body style</h2>
+        <p class="muted">Serving ${SERVICE_AREA.counties.slice(0, -1).join(', ')} and ${SERVICE_AREA.counties.at(-1)} counties.</p>
+      </div>
+    </div>
     <div class="hero-samples">${bodyLinks}</div>
   </section>
 
@@ -139,7 +150,7 @@ export function render(ctx) {
       <div class="step">
         <span class="step-num">1</span>
         <h3>Tell us your ZIP</h3>
-        <p>Your state decides how a lease is taxed and what registration costs. That alone can swing a payment by ${money(60)} a month.</p>
+        <p>District tax runs ${(taxRateRange().min * 100).toFixed(2)}% to ${(taxRateRange().max * 100).toFixed(2)}% across our footprint. On a ${money(50000)} car that gap alone is real money.</p>
       </div>
       <div class="step">
         <span class="step-num">2</span>
@@ -154,7 +165,7 @@ export function render(ctx) {
       <div class="step">
         <span class="step-num">4</span>
         <h3>Reserve and take delivery</h3>
-        <p>We source the exact car from our dealer network and deliver it. ${num(0)} showroom visits required.</p>
+        <p>We source the exact car from our SoCal dealer network and bring it to you. ${num(0)} showroom visits required.</p>
       </div>
     </div>
   </section>
@@ -187,7 +198,7 @@ export function render(ctx) {
           return;
         }
         if (!lookupZip(value)) {
-          error.textContent = `We don't have a lender program for ${value} yet. Try a nearby ZIP.`;
+          error.textContent = `${value} is outside Southern California. Try a ZIP in LA, Orange, San Diego, Riverside, San Bernardino, Imperial, Ventura or Santa Barbara county.`;
           error.hidden = false;
           return;
         }

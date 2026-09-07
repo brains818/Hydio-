@@ -1,6 +1,6 @@
 // how-it-works.js — explains the pricing model and what the numbers mean.
 
-import { SERVICED_STATE_COUNT } from '../data/geo.js';
+import { SERVICE_AREA, taxRateRange } from '../data/geo.js';
 import { VEHICLES } from '../data/vehicles.js';
 import { money, moneyCents } from '../lib/format.js';
 import { pageHead } from '../ui/components.js';
@@ -10,7 +10,7 @@ export function render() {
     html: `
 <div class="shell page" style="max-width:820px">
   ${pageHead(
-    'How BrokerLease prices a deal',
+    'How we price a Southern California lease',
     'Same math the dealer’s finance office runs — printed where you can see it.',
   )}
 
@@ -36,22 +36,32 @@ export function render() {
   </section>
 
   <section class="section">
-    <h2>2. Why your ZIP code changes the number</h2>
-    <p class="muted">Four separate things move with location, and they compound:</p>
+    <h2>2. Why your ZIP still changes the number inside SoCal</h2>
+    <p class="muted">
+      Everyone we quote is in California, so the <em>method</em> is the same everywhere: the state
+      taxes each monthly payment, and taxes any cash you put down at signing. What moves is where
+      you register the car.
+    </p>
     <ul class="feature-list">
-      <li><b>Tax method.</b> Some states tax each monthly payment. Others tax the sum of all
-          payments at signing. Texas and Georgia tax the full vehicle price up front. Five states
-          don't tax leases at all.</li>
-      <li><b>Tax rate.</b> A blended state and local rate that ranges from zero to well over 10%.</li>
-      <li><b>Fees.</b> Documentation fees are capped by law in some states and unregulated in
-          others — the spread across ${SERVICED_STATE_COUNT} states runs from ${money(85)} to ${money(899)}.
-          Title and registration vary just as much.</li>
-      <li><b>Supply and delivery.</b> Hot metros discount less off MSRP but hold more inventory;
-          rural markets discount harder and add a transport charge.</li>
+      <li><b>District sales tax.</b> California's base rate is 7.25%. Local districts stack on top,
+          and across our ${SERVICE_AREA.countyCount} counties the result runs from
+          ${(taxRateRange().min * 100).toFixed(2)}% to ${(taxRateRange().max * 100).toFixed(2)}% —
+          Thousand Oaks and Camarillo sit at the floor, most of Los Angeles County at
+          9.50%, and Santa Monica, Long Beach, Pasadena, Glendale and Burbank at the 10.25% ceiling.
+          Drive twenty minutes and you cross three points of tax.</li>
+      <li><b>Registration on value.</b> The DMV charges a vehicle licence fee of 0.65% of the
+          selling price on top of title, plate and CHP fees, so registration on a
+          ${money(80000)} car is not the same line item as on a ${money(30000)} one.</li>
+      <li><b>Dealer supply and competition.</b> Los Angeles, Orange County and San Diego hold deep
+          inventory but discount less off MSRP because they don't have to. The Coachella Valley
+          and High Desert discount harder and have fewer cars on the ground.</li>
+      <li><b>The drive.</b> Delivery is included across the coastal metros. Past the passes —
+          Palm Springs, Victorville, El Centro, Santa Barbara — we add the transport cost of
+          getting the car to you, and it takes a few days longer.</li>
     </ul>
     <p class="muted" style="margin-top:1rem">
-      Add electric-vehicle credits that only some states offer, and the same car on the same day can
-      differ by several dollars a day between two ZIP codes.
+      The dealer documentation fee is the one thing that <em>doesn't</em> vary: California caps it
+      at ${money(85)} statewide, which is among the lowest in the country.
     </p>
   </section>
 
@@ -74,19 +84,20 @@ export function render() {
     <h2>4. Why the rates change every day</h2>
     <p class="muted">
       Captive lenders (Toyota Financial, Honda Financial, BMW Financial and the rest) publish new
-      programs on a rolling basis, and manufacturers layer regional lease cash on top. A model that
-      is the best value on the board today can be mid-pack tomorrow. Our board refreshes at midnight
-      local time; a quote you save is repriced automatically the next morning, and reservations hold
-      the day's rate for 48 hours.
+      programs on a rolling basis, and manufacturers layer Southern California regional lease cash
+      on top — this is one of the most heavily subvented markets in the country, especially on EVs.
+      A model that is the best value on the board today can be mid-pack tomorrow. Our board
+      refreshes at midnight Pacific; a quote you save is repriced automatically the next morning,
+      and reservations hold the day's rate for 48 hours.
     </p>
   </section>
 
   <section class="section">
     <div class="notice warn">
       <b>About these numbers.</b> This is a demonstration application. All ${VEHICLES.length} vehicles,
-      their money factors, residual values, incentives, tax rates and fees are realistic estimates
-      modelled from published industry norms — not live lender programs. Nothing here is an offer of
-      credit, and no data leaves your browser.
+      their money factors, residual values, incentives, district tax rates and fees are realistic
+      estimates modelled from published schedules and industry norms — not live lender programs or
+      tax advice. Nothing here is an offer of credit, and no data leaves your browser.
     </div>
   </section>
 

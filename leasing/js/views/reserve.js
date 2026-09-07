@@ -6,7 +6,7 @@
 
 import { vehicleById } from '../data/vehicles.js';
 import { quote, CREDIT_TIERS } from '../lib/pricing.js';
-import { taxMethodLabel } from '../data/geo.js';
+import { taxNote } from '../data/geo.js';
 import { esc, money, moneyCents, num, mileageLabel, longDate } from '../lib/format.js';
 import { vehicleArt } from '../lib/art.js';
 import { zipGate, pageHead, vehicleTitle } from '../ui/components.js';
@@ -90,7 +90,7 @@ function dealStep(v, q, zip, cfg) {
   </dl>
 
   <div class="notice info" style="margin-top:1rem">
-    Priced for ${esc(zip.zip)} — ${esc(zip.market)}. ${esc(taxMethodLabel(zip.tax.method))}.
+    Priced for ${esc(zip.zip)} — ${esc(zip.market)}. ${esc(taxNote(zip))}.
     ${q.stock.inStock
       ? `${q.stock.local} in stock within 25 miles; delivery in about ${q.stock.etaDays} days.`
       : `We will locate one from the ${q.stock.regional} in the region; about ${q.stock.etaDays} days.`}

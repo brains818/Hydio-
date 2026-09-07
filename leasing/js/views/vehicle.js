@@ -1,7 +1,7 @@
 // vehicle.js — vehicle detail with a live lease configurator.
 
 import { vehicleById } from '../data/vehicles.js';
-import { lookupZip, SAMPLE_ZIPS, taxMethodLabel } from '../data/geo.js';
+import { lookupZip, COMPARISON_ZIPS, taxNote } from '../data/geo.js';
 import { quote, TERMS, MILEAGE_OPTIONS, CREDIT_TIERS } from '../lib/pricing.js';
 import { esc, money, moneyCents, num, pct, mf, mileageLabel, plural } from '../lib/format.js';
 import { vehicleArt } from '../lib/art.js';
@@ -24,7 +24,7 @@ function termChart(v, zip, cfg, dateKey) {
 }
 
 function marketComparison(v, currentZip, cfg, dateKey) {
-  const others = SAMPLE_ZIPS.filter((z) => z !== currentZip.zip)
+  const others = COMPARISON_ZIPS.filter((z) => z !== currentZip.zip)
     .slice(0, 4)
     .map((z) => lookupZip(z))
     .filter(Boolean);
@@ -38,7 +38,7 @@ function marketComparison(v, currentZip, cfg, dateKey) {
       const cls = delta > 0 ? 'trend up' : delta < 0 ? 'trend down' : 'trend flat';
       return `
       <tr>
-        <td>${esc(z.market)}<div class="faint">${esc(z.zip)} · ${esc(taxMethodLabel(z.tax.method))}</div></td>
+        <td>${esc(z.market)}<div class="faint">${esc(z.zip)} · ${pct(z.tax.rate, 2)} sales tax</div></td>
         <td class="num">${moneyCents(q.dailyRate)}</td>
         <td class="num">${money(q.monthlyPayment)}</td>
         <td class="num">${money(q.driveOff)}</td>
@@ -58,7 +58,7 @@ function marketComparison(v, currentZip, cfg, dateKey) {
     </thead>
     <tbody>
       <tr style="background:var(--accent-soft)">
-        <td><b>${esc(currentZip.market)}</b><div class="faint">${esc(currentZip.zip)} · ${esc(taxMethodLabel(currentZip.tax.method))}</div></td>
+        <td><b>${esc(currentZip.market)}</b><div class="faint">${esc(currentZip.zip)} · ${pct(currentZip.tax.rate, 2)} sales tax</div></td>
         <td class="num"><b>${moneyCents(here.dailyRate)}</b></td>
         <td class="num"><b>${money(here.monthlyPayment)}</b></td>
         <td class="num"><b>${money(here.driveOff)}</b></td>
@@ -144,10 +144,10 @@ export function render(ctx, params) {
       </section>
 
       <section class="section" style="padding-top:2rem">
-        <h2>The same car in other markets</h2>
+        <h2>The same car across Southern California</h2>
         <p class="muted">
-          Identical configuration, identical day — only the ZIP changes. Tax method, fees, dealer
-          supply and delivery do the rest.
+          Identical configuration, identical day — only the ZIP changes. District sales tax,
+          dealer supply and the drive from the delivering store do the rest.
         </p>
         ${marketComparison(v, zip, cfg, dateKey)}
       </section>
@@ -227,7 +227,7 @@ export function render(ctx, params) {
         </div>
 
         <p class="faint" style="margin:0.9rem 0 0">
-          Quoted ${esc(dateKey)} for ${esc(zip.zip)}. ${esc(taxMethodLabel(q.taxMethod))} at ${pct(q.taxRate, 2)}.
+          Quoted ${esc(dateKey)} for ${esc(zip.zip)}. ${esc(taxNote(zip))}.
           Estimate only — not a credit offer.
         </p>
       </div>

@@ -2,9 +2,10 @@
 
 This repository holds two independent, buildless web apps:
 
-- **`leasing/`** — [BrokerLease](leasing/README.md), a vehicle-leasing storefront
-  that prices every listing as an all-in daily rate for the shopper's ZIP code,
-  on a rate board that refreshes daily. Serve the repo root and open
+- **`leasing/`** — [BrokerLease](leasing/README.md), a Southern California
+  vehicle-leasing storefront that prices every listing as an all-in daily rate
+  for the shopper's ZIP code — district sales tax, dealer supply and delivery
+  included — on a rate board that refreshes daily. Serve the repo root and open
   `/leasing/`.
 - **the root files** — the Armenian radio player documented below.
 

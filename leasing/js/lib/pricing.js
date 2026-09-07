@@ -13,6 +13,7 @@
 //   daily rate = (drive-off + remaining payments + disposition) / (term × 30.44)
 
 import { vehicleDaily, availability, rateDateKey, marketBoard } from './rates.js';
+import { registrationFee } from '../data/geo.js';
 
 export const DAYS_PER_MONTH = 30.4375;
 
@@ -100,21 +101,17 @@ export function quote(vehicle, zip, config = {}, dateKey = rateDateKey()) {
   const basePayment = depreciation + rentCharge;
 
   // --- tax -----------------------------------------------------------------
-  const { rate, method } = zip.tax;
-  let monthlyTax = 0;
-  let upfrontTax = 0;
-  if (method === 'monthly') {
-    monthlyTax = basePayment * rate;
-  } else if (method === 'upfrontPayments') {
-    upfrontTax = (basePayment * term + down) * rate;
-  } else if (method === 'upfrontPrice') {
-    upfrontTax = sellingPrice * rate;
-  }
+  // California taxes each monthly payment at the district rate, and taxes any
+  // capitalized cost reduction separately at signing.
+  const { rate } = zip.tax;
+  const monthlyTax = basePayment * rate;
+  const upfrontTax = down * rate;
 
   const monthlyPayment = basePayment + monthlyTax;
 
   // --- due at signing ------------------------------------------------------
-  const govFees = zip.docFee + zip.regFee;
+  const regFee = registrationFee(sellingPrice);
+  const govFees = zip.docFee + regFee;
   const driveOff =
     monthlyPayment + down + govFees + zip.transportFee + upfrontTax;
 
@@ -152,7 +149,7 @@ export function quote(vehicle, zip, config = {}, dateKey = rateDateKey()) {
     acqFee: vehicle.acqFee,
     dispFee: vehicle.dispFee,
     docFee: zip.docFee,
-    regFee: zip.regFee,
+    regFee,
     transportFee: zip.transportFee,
     govFees,
 
@@ -164,7 +161,7 @@ export function quote(vehicle, zip, config = {}, dateKey = rateDateKey()) {
     monthlyTax,
     upfrontTax,
     taxRate: rate,
-    taxMethod: method,
+    taxCity: zip.city,
     monthlyPayment,
 
     driveOff,
