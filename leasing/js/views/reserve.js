@@ -7,7 +7,7 @@
 import { vehicleById } from '../data/vehicles.js';
 import { quote, CREDIT_TIERS } from '../lib/pricing.js';
 import { taxNote } from '../data/geo.js';
-import { esc, money, moneyCents, num, mileageLabel, longDate } from '../lib/format.js';
+import { esc, money, moneyCents, num, mileageLabel, longDate, shortDate } from '../lib/format.js';
 import { vehicleArt } from '../lib/art.js';
 import { zipGate, pageHead, vehicleTitle } from '../ui/components.js';
 import { addReservation, nextReferenceId, setConfig } from '../lib/store.js';
@@ -77,20 +77,22 @@ function dealStep(v, q, zip, cfg) {
       <div class="trim">${esc(v.trim)} · ${esc(q.color[0])}</div>
     </div>
     <div class="rate-block">
-      <div class="rate-value">${moneyCents(q.dailyRate)}<small>/day</small></div>
-      <div class="rate-sub">${money(q.monthlyPayment)}/mo</div>
+      <div class="rate-value">${money(q.monthlyPayment)}<small>/mo</small></div>
+      <div class="rate-sub">${money(q.driveOff)} at signing</div>
     </div>
   </div>
 
   <dl class="stat-tiles" style="margin-top:1rem">
     <div class="tile"><dt>Term</dt><dd>${cfg.term}<small> months</small></dd></div>
     <div class="tile"><dt>Mileage</dt><dd>${num(cfg.milesPerYear)}<small>/yr</small></dd></div>
-    <div class="tile"><dt>Cash down</dt><dd>${money(cfg.down)}</dd></div>
+    <div class="tile"><dt>Cash up front</dt><dd>${money(q.down)}</dd></div>
     <div class="tile"><dt>Due at signing</dt><dd>${money(q.driveOff)}</dd></div>
   </dl>
 
   <div class="notice info" style="margin-top:1rem">
-    Priced for ${esc(zip.zip)} — ${esc(zip.market)}. ${esc(taxNote(zip))}.
+    <b>${esc(q.dealer.name)}</b> in ${esc(q.dealer.city)}, ${q.dealer.distanceMi} mi away —
+    ${esc(q.dealer.headline)}, ends ${esc(shortDate(q.dealer.expires))}.
+    ${esc(taxNote(zip))}.
     ${q.stock.inStock
       ? `${q.stock.local} in stock within 25 miles; delivery in about ${q.stock.etaDays} days.`
       : `We will locate one from the ${q.stock.regional} in the region; about ${q.stock.etaDays} days.`}
@@ -166,14 +168,15 @@ function reviewStep(v, q, data, errors, zip, cfg) {
     <tbody>
       <tr><td>Vehicle</td><td>${esc(vehicleTitle(v))} ${esc(v.trim)}</td></tr>
       <tr><td>Colour</td><td>${esc(q.color[0])}</td></tr>
-      <tr><td>Terms</td><td>${cfg.term} months · ${mileageLabel(cfg.milesPerYear)} · ${money(cfg.down)} down</td></tr>
+      <tr><td>Terms</td><td>${cfg.term} months · ${mileageLabel(cfg.milesPerYear)} · ${money(q.down)} up front</td></tr>
+      <tr><td>Delivering dealer</td><td>${esc(q.dealer.name)} · ${esc(q.dealer.headline)}</td></tr>
       <tr><td>Credit tier</td><td>${esc(q.creditTier.label)} (${esc(q.creditTier.range)})</td></tr>
       <tr><td>Contact</td><td>${esc(data.firstName)} ${esc(data.lastName)} · ${esc(data.email)} · ${esc(data.phone)}</td></tr>
       <tr><td>Handover</td><td>${esc(handover)}</td></tr>
       ${data.preferredDate ? `<tr><td>Preferred date</td><td>${esc(data.preferredDate)}</td></tr>` : ''}
-      <tr class="sub"><td>Monthly payment</td><td>${moneyCents(q.monthlyPayment)}</td></tr>
       <tr class="sub"><td>Due at signing</td><td>${money(q.driveOff)}</td></tr>
-      <tr class="total"><td>All-in daily rate</td><td>${moneyCents(q.dailyRate)}</td></tr>
+      <tr class="sub"><td>Total cost of lease</td><td>${money(q.totalCost)}</td></tr>
+      <tr class="total"><td>Monthly payment</td><td>${moneyCents(q.monthlyPayment)}</td></tr>
     </tbody>
   </table>
 
@@ -298,7 +301,9 @@ export function render(ctx, params) {
             term: fresh.term,
             milesPerYear: fresh.milesPerYear,
             down: fresh.down,
-            dailyRate: fresh.dailyRate,
+            dealerName: fresh.dealer.name,
+            dealerCity: fresh.dealer.city,
+            dealerOffer: fresh.dealer.headline,
             monthlyPayment: fresh.monthlyPayment,
             driveOff: fresh.driveOff,
             totalCost: fresh.totalCost,
@@ -343,22 +348,23 @@ export function renderConfirmation(ctx, params) {
   <div class="notice good" style="margin-bottom:1.5rem">
     <b>Request received.</b> Reference ${esc(r.reference)} — we'll email ${esc(r.contact.email)} within one business day.
   </div>
-  ${pageHead('Your lease is reserved', `Rate locked at the ${esc(longDate(r.dateKey))} board for 48 hours.`)}
+  ${pageHead('Your lease is reserved', `Payment locked at the ${esc(longDate(r.dateKey))} board for 48 hours.`)}
 
   <div class="summary-card">
     ${v ? `<div style="background:var(--bg-sunken);border-radius:var(--radius);padding:0.5rem 1rem;margin-bottom:1rem">${vehicleArt(v, r.colorHex)}</div>` : ''}
     <h3 style="margin-top:0">${esc(r.vehicleName)}</h3>
     <p class="muted">${esc(r.trim)} · ${esc(r.color)}</p>
     <dl class="stat-tiles">
-      <div class="tile"><dt>Daily rate</dt><dd>${moneyCents(r.dailyRate)}</dd></div>
       <div class="tile"><dt>Monthly</dt><dd>${money(r.monthlyPayment)}</dd></div>
       <div class="tile"><dt>At signing</dt><dd>${money(r.driveOff)}</dd></div>
+      <div class="tile"><dt>Cash up front</dt><dd>${money(r.down)}</dd></div>
       <div class="tile"><dt>Delivery</dt><dd>~${r.etaDays}<small> days</small></dd></div>
     </dl>
     <table class="ledger" style="margin-top:1rem">
       <tbody>
-        <tr><td>Terms</td><td>${r.term} months · ${mileageLabel(r.milesPerYear)} · ${money(r.down)} down</td></tr>
+        <tr><td>Terms</td><td>${r.term} months · ${mileageLabel(r.milesPerYear)} · ${money(r.down)} up front</td></tr>
         <tr><td>Market</td><td>${esc(r.market)} (${esc(r.zip)})</td></tr>
+        <tr><td>Delivering dealer</td><td>${esc(r.dealerName)}, ${esc(r.dealerCity)}<div class="faint">${esc(r.dealerOffer)}</div></td></tr>
         <tr><td>Handover</td><td>${r.handover === 'pickup' ? 'Dealer pickup' : `Delivery to ${esc(r.address)}, ${esc(r.city)}`}</td></tr>
         <tr><td>Total cost of lease</td><td>${money(r.totalCost)}</td></tr>
       </tbody>

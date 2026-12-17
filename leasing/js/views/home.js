@@ -1,9 +1,9 @@
-// home.js — landing page: ZIP capture, today's board, and featured daily rates.
+// home.js — landing page: ZIP capture, today's board, and featured lease payments.
 
 import { VEHICLES, BODIES } from '../data/vehicles.js';
 import { SAMPLE_ZIPS, SERVICE_AREA, lookupZip, taxRateRange } from '../data/geo.js';
 import { quote } from '../lib/pricing.js';
-import { esc, money, moneyCents, longDate, num } from '../lib/format.js';
+import { esc, money, longDate, num } from '../lib/format.js';
 import { vehicleArt } from '../lib/art.js';
 import { vehicleCard, miniQuote, vehicleTitle } from '../ui/components.js';
 import { setZip } from '../lib/store.js';
@@ -31,12 +31,12 @@ function heroCard(ctx) {
 </aside>`;
   }
 
-  // With a ZIP we can show a real deal: the cheapest daily rate in that market.
-  const best = ctx.priced.slice().sort((a, b) => a.q.dailyRate - b.q.dailyRate)[0];
+  // With a ZIP we can show a real deal: the lowest payment in that market.
+  const best = ctx.priced.slice().sort((a, b) => a.q.monthlyPayment - b.q.monthlyPayment)[0];
   return `
 <aside class="hero-card">
   <div class="hero-card-head">
-    <h3>Lowest daily rate in ${esc(zip.market)}</h3>
+    <h3>Lowest payment in ${esc(zip.market)}</h3>
     <span class="faint">${esc(zip.zip)}</span>
   </div>
   <div class="hero-art">${vehicleArt(best.v, best.q.color[1])}</div>
@@ -46,7 +46,8 @@ function heroCard(ctx) {
       <div class="trim">${esc(best.v.trim)}</div>
     </div>
     <div class="rate-block">
-      <div class="rate-value">${moneyCents(best.q.dailyRate)}<small>/day</small></div>
+      <div class="rate-value">${money(best.q.monthlyPayment)}<small>/mo</small></div>
+      <div class="rate-sub">${money(best.q.driveOff)} at signing</div>
     </div>
   </div>
   ${miniQuote(best.q)}
@@ -66,7 +67,7 @@ export function render(ctx) {
 
   const featured = pool
     .slice()
-    .sort((a, b) => (b.q.isHotDeal - a.q.isHotDeal) || (a.q.dailyRate - b.q.dailyRate))
+    .sort((a, b) => (b.q.isHotDeal - a.q.isHotDeal) || (a.q.monthlyPayment - b.q.monthlyPayment))
     .slice(0, 6)
     .map(({ v, q }) => vehicleCard(v, q, ctx.state))
     .join('');
@@ -81,11 +82,11 @@ export function render(ctx) {
   <div class="shell hero-grid">
     <div>
       <span class="eyebrow"><span class="live-dot"></span> Rates for ${esc(longDate(dateKey))}</span>
-      <h1>Southern California lease rates, by the day.</h1>
+      <h1>Southern California lease payments, priced to your ZIP.</h1>
       <p class="lede">
         We broker leases from Santa Barbara to the border. We pull the same lender programs the
-        dealers do, add the district tax your city actually charges, and show one honest number —
-        what the car costs you per day, all in. The board refreshes every morning.
+        dealers do, add the district tax your city actually charges, and quote the monthly payment
+        with the cash your local store is actually advertising. The board refreshes every morning.
       </p>
 
       <form class="zip-search" id="hero-zip-form" novalidate>
@@ -119,7 +120,7 @@ export function render(ctx) {
         <h2>${zip ? `Today's best rates near ${esc(zip.market)}` : "Today's best rates"}</h2>
         <p class="muted">
           ${zip
-            ? `Quoted for ${esc(zip.zip)} at ${ctx.state.config.term} months, 12k miles a year, ${money(ctx.state.config.down)} down.`
+            ? `Quoted for ${esc(zip.zip)} at ${ctx.state.config.term} months, 12k miles a year, using each store's advertised offer.`
             : `Example pricing for ${esc(previewZip.zip)} — ${esc(previewZip.market)}. Add your ZIP above for local rates.`}
         </p>
       </div>
@@ -154,8 +155,8 @@ export function render(ctx) {
       </div>
       <div class="step">
         <span class="step-num">2</span>
-        <h3>Shop the daily rate</h3>
-        <p>Every listing shows all-in cost per day, so a ${money(4000)} drive-off can't hide behind a low monthly payment.</p>
+        <h3>See the real offer</h3>
+        <p>Every listing shows the payment <em>and</em> the cash your local store advertises, so a ${money(4000)} drive-off can't hide behind a low payment.</p>
       </div>
       <div class="step">
         <span class="step-num">3</span>
@@ -172,14 +173,14 @@ export function render(ctx) {
 
   <section class="section">
     <div class="summary-card">
-      <h2 style="margin-top:0">Why price a lease by the day?</h2>
+      <h2 style="margin-top:0">A payment is only half the offer</h2>
       <p class="muted" style="max-width:70ch">
-        A monthly payment is easy to manipulate: push money to the signing table, stretch the term,
-        cut the mileage allowance, and almost anything can be made to look like a bargain. The daily
-        rate can't be gamed the same way. It takes every dollar you will hand over — the drive-off,
-        every payment, the disposition fee at turn-in — and spreads it across the days you actually
-        have the keys. Two cars with identical monthly payments routinely differ by
-        ${moneyCents(4.5)} a day once the real terms are in view.
+        Any payment can be made to look good by moving money to the signing table. So every listing
+        here carries both numbers: the monthly payment, and the cash the delivering store is
+        actually advertising to get it — which is not a figure we invent. Stores in Newport Beach
+        and Beverly Hills lead with a big drive-off and a low payment; stores in Riverside and
+        Victorville lead with sign-and-drive. Same car, same day, genuinely different deals. The
+        total cost of the lease is printed alongside so you can see which one is really cheaper.
       </p>
       <a class="btn subtle" href="#/rates">See today's full rate sheet →</a>
     </div>

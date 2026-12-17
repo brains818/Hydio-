@@ -2,6 +2,7 @@
 
 import { esc, money, moneyCents, num, pct, mf, mileageLabel } from '../lib/format.js';
 import { vehicleArt } from '../lib/art.js';
+import { DEAL_KIND_LABEL } from '../data/dealers.js';
 
 export function fuelLabel(fuel) {
   return { gas: 'Gas', hybrid: 'Hybrid', ev: 'Electric' }[fuel] ?? fuel;
@@ -18,7 +19,12 @@ export function vehicleCard(v, q, { saved = [], compare = [] } = {}) {
   const color = q.color;
 
   const badges = [
-    q.isHotDeal ? '<span class="badge hot">Rate drop today</span>' : '',
+    q.dealer.kind === 'signAndDrive'
+      ? '<span class="badge deal">$0 due at signing</span>'
+      : q.dealer.kind === 'markdown'
+        ? '<span class="badge deal">Markdown event</span>'
+        : '',
+    q.isHotDeal ? '<span class="badge hot">Extra lease cash</span>' : '',
     v.fuel === 'ev' ? '<span class="badge ev">Electric</span>' : '',
     q.stock.inStock
       ? `<span class="badge stock">${q.stock.local} within 25 mi</span>`
@@ -38,15 +44,19 @@ export function vehicleCard(v, q, { saved = [], compare = [] } = {}) {
         <div class="trim">${esc(v.trim)}</div>
       </div>
       <div class="rate-block">
-        <div class="rate-value">${moneyCents(q.dailyRate)}<small>/day</small></div>
-        <div class="rate-sub">${money(q.monthlyPayment)}/mo · ${money(q.driveOff)} down</div>
+        <div class="rate-value">${money(q.monthlyPayment)}<small>/mo</small></div>
+        <div class="rate-sub">${money(q.driveOff)} due at signing</div>
       </div>
     </div>
     <div class="spec-row">
       <span>${esc(v.segment)}</span>
       <span>${esc(fuelLabel(v.fuel))}</span>
       <span>${num(v.econ)} ${esc(v.econUnit.split(' ')[0] === 'miles' ? 'mi range' : 'mpg')}</span>
-      <span>${esc(v.drivetrain)}</span>
+      <span>${q.term} mo · ${mileageLabel(q.milesPerYear)}</span>
+    </div>
+    <div class="dealer-line">
+      <span class="dealer-kind ${q.dealer.kind}">${esc(DEAL_KIND_LABEL[q.dealer.kind])}</span>
+      <span>${esc(q.dealer.name)} · ${q.dealer.distanceMi} mi</span>
     </div>
   </div>
   <div class="card-actions">
@@ -96,7 +106,14 @@ export function paymentLedger(q, v) {
   <caption>Due at signing</caption>
   <tbody>
     <tr><td>First month's payment</td><td>${moneyCents(q.monthlyPayment)}</td></tr>
-    <tr><td>Cap cost reduction (your down payment)</td><td>${money(q.down)}</td></tr>
+    <tr>
+      <td>Cap cost reduction
+        <div class="faint">${q.downMode === 'dealer'
+          ? `${esc(q.dealer.name)} advertised offer`
+          : q.downMode === 'zero' ? 'Sign &amp; drive — nothing down' : 'Your figure'}</div>
+      </td>
+      <td>${money(q.down)}</td>
+    </tr>
     <tr><td>Documentation fee</td><td>${money(q.docFee)}</td></tr>
     <tr><td>DMV title, registration &amp; plates<div class="faint">includes California VLF at 0.65% of price</div></td><td>${money(q.regFee)}</td></tr>
     <tr><td>Delivery to ${esc(q.zip)}</td><td>${q.transportFee ? money(q.transportFee) : 'Included'}</td></tr>
@@ -121,12 +138,12 @@ export function paymentLedger(q, v) {
 </table>
 
 <details class="explain">
-  <summary>How we get to ${moneyCents(q.dailyRate)} a day</summary>
+  <summary>What this lease costs in total</summary>
   <p class="faint">
-    Everything you will pay over the ${q.term}-month term — ${money(q.driveOff)} at signing,
-    ${q.term - 1} more payments of ${moneyCents(q.monthlyPayment)}, and the ${money(q.dispFee)}
-    disposition fee — divided by ${num(q.term * 30.4375)} days. That works out to
-    ${moneyCents(q.costPerMile)} per included mile across ${num(q.milesIncluded)} miles.
+    ${money(q.driveOff)} at signing, then ${q.term - 1} more payments of
+    ${moneyCents(q.monthlyPayment)}, plus the ${money(q.dispFee)} disposition fee at turn-in —
+    ${money(q.totalCost)} over ${q.term} months. That is ${moneyCents(q.costPerMile)} per included
+    mile across ${num(q.milesIncluded)} miles.
   </p>
 </details>`;
 }
@@ -144,6 +161,9 @@ export function miniQuote(q) {
   <div class="spec-row" style="justify-content:space-between">
     <span>${q.term} mo · ${mileageLabel(q.milesPerYear)}</span>
     <span><b>${mf(q.moneyFactor)} MF</b></span>
+  </div>
+  <div class="spec-row" style="justify-content:space-between">
+    <span>Offered by</span><span><b>${esc(q.dealer.name)}</b></span>
   </div>
 </div>`;
 }

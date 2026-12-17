@@ -19,9 +19,10 @@ const DEFAULT_STATE = {
     bodies: [],
     makes: [],
     fuels: [],
-    maxDaily: null,
+    maxMonthly: null,
+    maxDriveOff: null,
     search: '',
-    sort: 'daily',
+    sort: 'monthly',
   },
 };
 

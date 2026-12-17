@@ -2,7 +2,7 @@
 
 import { vehicleById } from '../data/vehicles.js';
 import { quote } from '../lib/pricing.js';
-import { esc, money, moneyCents, longDate, mileageLabel, num } from '../lib/format.js';
+import { esc, money, longDate, mileageLabel, num } from '../lib/format.js';
 import { vehicleCard, zipGate, pageHead } from '../ui/components.js';
 import { vehicleGlyph } from '../lib/art.js';
 
@@ -23,9 +23,9 @@ function reservationCard(r) {
       ${esc(r.trim)} · ${esc(r.color)} · ${r.term} mo · ${mileageLabel(r.milesPerYear)} · ZIP ${esc(r.zip)}
     </p>
     <div class="spec-row" style="margin:0">
-      <span><b>${moneyCents(r.dailyRate)}</b>/day</span>
       <span><b>${money(r.monthlyPayment)}</b>/mo</span>
       <span><b>${money(r.driveOff)}</b> at signing</span>
+      <span>${esc(r.dealerName)}</span>
       <span>Delivery ~${r.etaDays} days</span>
     </div>
   </div>
@@ -58,9 +58,9 @@ export function render(ctx) {
     .map((id) => vehicleById(id))
     .filter(Boolean)
     .map((v) => ({ v, q: quote(v, zip, state.config, dateKey) }))
-    .sort((a, b) => a.q.dailyRate - b.q.dailyRate);
+    .sort((a, b) => a.q.monthlyPayment - b.q.monthlyPayment);
 
-  const total = saved.reduce((sum, { q }) => sum + q.dailyRate, 0);
+  const total = saved.reduce((sum, { q }) => sum + q.monthlyPayment, 0);
 
   return {
     html: `
@@ -75,10 +75,10 @@ export function render(ctx) {
   ${saved.length
     ? `
     <dl class="stat-tiles" style="margin-bottom:1.5rem">
-      <div class="tile"><dt>Cheapest saved</dt><dd>${moneyCents(saved[0].q.dailyRate)}<small>/day</small></dd></div>
-      <div class="tile"><dt>Most expensive</dt><dd>${moneyCents(saved[saved.length - 1].q.dailyRate)}<small>/day</small></dd></div>
-      <div class="tile"><dt>Spread</dt><dd>${moneyCents(saved[saved.length - 1].q.dailyRate - saved[0].q.dailyRate)}<small>/day</small></dd></div>
-      <div class="tile"><dt>Average</dt><dd>${moneyCents(total / saved.length)}<small>/day</small></dd></div>
+      <div class="tile"><dt>Lowest payment</dt><dd>${money(saved[0].q.monthlyPayment)}<small>/mo</small></dd></div>
+      <div class="tile"><dt>Highest payment</dt><dd>${money(saved[saved.length - 1].q.monthlyPayment)}<small>/mo</small></dd></div>
+      <div class="tile"><dt>Spread</dt><dd>${money(saved[saved.length - 1].q.monthlyPayment - saved[0].q.monthlyPayment)}<small>/mo</small></dd></div>
+      <div class="tile"><dt>Average</dt><dd>${money(total / saved.length)}<small>/mo</small></dd></div>
     </dl>
     <div class="grid grid-cards">${saved.map(({ v, q }) => vehicleCard(v, q, state)).join('')}</div>`
     : `<div class="empty">

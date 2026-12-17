@@ -6,12 +6,13 @@ import { esc, money, moneyCents, num, pct, mf, mileageLabel } from '../lib/forma
 import { vehicleArt } from '../lib/art.js';
 import { zipGate, pageHead, vehicleTitle, fuelLabel } from '../ui/components.js';
 import { clearCompare, MAX_COMPARE } from '../lib/store.js';
+import { DEAL_KIND_LABEL } from '../data/dealers.js';
 
 // `best: 'low' | 'high' | null` marks which direction wins for that row.
 const ROWS = [
-  { label: 'All-in daily rate', best: 'low', get: (q) => q.dailyRate, fmt: moneyCents },
   { label: 'Monthly payment', best: 'low', get: (q) => q.monthlyPayment, fmt: money },
   { label: 'Due at signing', best: 'low', get: (q) => q.driveOff, fmt: money },
+  { label: 'Cash up front', best: 'low', get: (q) => q.down, fmt: money },
   { label: 'Total cost of lease', best: 'low', get: (q) => q.totalCost, fmt: money },
   { label: 'Cost per included mile', best: 'low', get: (q) => q.costPerMile, fmt: moneyCents },
   { label: 'MSRP', best: null, get: (q) => q.msrp, fmt: money },
@@ -22,6 +23,9 @@ const ROWS = [
   { label: 'Residual percent', best: 'high', get: (q) => q.residualPct, fmt: (n) => pct(n) },
   { label: 'Money factor', best: 'low', get: (q) => q.moneyFactor, fmt: mf },
   { label: 'Equivalent APR', best: 'low', get: (q) => q.apr, fmt: (n) => `${n.toFixed(2)}%` },
+  { label: 'Delivering dealer', best: null, get: (q) => q.dealer.name, fmt: (x) => x },
+  { label: 'Offer', best: null, get: (q) => DEAL_KIND_LABEL[q.dealer.kind], fmt: (x) => x },
+  { label: 'Dealer distance', best: 'low', get: (q) => q.dealer.distanceMi, fmt: (n) => `${n} mi` },
   { label: 'Units within 25 mi', best: 'high', get: (q) => q.stock.local, fmt: num },
   { label: 'Delivery estimate', best: 'low', get: (q) => q.stock.etaDays, fmt: (n) => `${n} days` },
 ];
@@ -101,7 +105,9 @@ export function render(ctx) {
   ${pageHead(
     'Compare leases',
     `Quoted for <b>${esc(zip.zip)}</b> at ${state.config.term} months, ${mileageLabel(state.config.milesPerYear)},
-     ${money(state.config.down)} down. Green marks the better number in each row.`,
+     ${state.config.downMode === 'dealer' ? 'each store\u2019s advertised offer' :
+       state.config.downMode === 'zero' ? 'nothing down' : `${money(state.config.customDown)} down`}.
+     Green marks the better number in each row.`,
   )}
 
   <div class="table-wrap" style="margin-bottom:1rem">

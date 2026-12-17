@@ -2,22 +2,23 @@
 
 import { vehicleById } from '../data/vehicles.js';
 import { lookupZip, COMPARISON_ZIPS, taxNote } from '../data/geo.js';
-import { quote, TERMS, MILEAGE_OPTIONS, CREDIT_TIERS } from '../lib/pricing.js';
-import { esc, money, moneyCents, num, pct, mf, mileageLabel, plural } from '../lib/format.js';
+import { quote, TERMS, MILEAGE_OPTIONS, CREDIT_TIERS, DOWN_MODES } from '../lib/pricing.js';
+import { esc, money, num, pct, mf, mileageLabel, plural, shortDate } from '../lib/format.js';
 import { vehicleArt } from '../lib/art.js';
 import { paymentLedger, fuelLabel, vehicleTitle, zipGate, pageHead } from '../ui/components.js';
 import { setConfig, toggleSaved, toggleCompare } from '../lib/store.js';
+import { DEAL_KIND_LABEL } from '../data/dealers.js';
 
 function termChart(v, zip, cfg, dateKey) {
   const rows = TERMS.map((term) => ({ term, q: quote(v, zip, { ...cfg, term }, dateKey) }));
-  const max = Math.max(...rows.map((r) => r.q.dailyRate));
+  const max = Math.max(...rows.map((r) => r.q.monthlyPayment));
   return rows
     .map(
       ({ term, q }) => `
       <div class="term-row ${term === cfg.term ? 'selected' : ''}">
         <span>${term} months</span>
-        <span class="term-bar"><i style="width:${(q.dailyRate / max) * 100}%"></i></span>
-        <span class="mono">${moneyCents(q.dailyRate)}/day</span>
+        <span class="term-bar"><i style="width:${(q.monthlyPayment / max) * 100}%"></i></span>
+        <span class="mono">${money(q.monthlyPayment)}/mo</span>
       </div>`,
     )
     .join('');
@@ -33,16 +34,16 @@ function marketComparison(v, currentZip, cfg, dateKey) {
   const rows = others
     .map((z) => {
       const q = quote(v, z, cfg, dateKey);
-      const delta = q.dailyRate - here.dailyRate;
+      const delta = q.monthlyPayment - here.monthlyPayment;
       const sign = delta > 0 ? '+' : delta < 0 ? '−' : '';
       const cls = delta > 0 ? 'trend up' : delta < 0 ? 'trend down' : 'trend flat';
       return `
       <tr>
         <td>${esc(z.market)}<div class="faint">${esc(z.zip)} · ${pct(z.tax.rate, 2)} sales tax</div></td>
-        <td class="num">${moneyCents(q.dailyRate)}</td>
         <td class="num">${money(q.monthlyPayment)}</td>
         <td class="num">${money(q.driveOff)}</td>
-        <td class="num"><span class="${cls}">${sign}${moneyCents(Math.abs(delta)).replace('$', '$')}</span></td>
+        <td>${esc(q.dealer.name)}<div class="faint">${esc(DEAL_KIND_LABEL[q.dealer.kind])} · ${money(q.down)} down</div></td>
+        <td class="num"><span class="${cls}">${sign}${money(Math.abs(delta))}</span></td>
       </tr>`;
     })
     .join('');
@@ -52,16 +53,16 @@ function marketComparison(v, currentZip, cfg, dateKey) {
   <table class="data">
     <thead>
       <tr>
-        <th>Market</th><th class="num">Daily</th><th class="num">Monthly</th>
-        <th class="num">Due at signing</th><th class="num">vs. ${esc(currentZip.zip)}</th>
+        <th>Market</th><th class="num">Monthly</th><th class="num">Due at signing</th>
+        <th>Local offer</th><th class="num">vs. ${esc(currentZip.zip)}</th>
       </tr>
     </thead>
     <tbody>
       <tr style="background:var(--accent-soft)">
         <td><b>${esc(currentZip.market)}</b><div class="faint">${esc(currentZip.zip)} · ${pct(currentZip.tax.rate, 2)} sales tax</div></td>
-        <td class="num"><b>${moneyCents(here.dailyRate)}</b></td>
         <td class="num"><b>${money(here.monthlyPayment)}</b></td>
         <td class="num"><b>${money(here.driveOff)}</b></td>
+        <td><b>${esc(here.dealer.name)}</b><div class="faint">${esc(DEAL_KIND_LABEL[here.dealer.kind])} · ${money(here.down)} down</div></td>
         <td class="num">—</td>
       </tr>
       ${rows}
@@ -139,15 +140,16 @@ export function render(ctx, params) {
 
       <section class="section" style="padding-top:2rem">
         <h2>Term comparison</h2>
-        <p class="muted">All-in daily rate at ${mileageLabel(cfg.milesPerYear)} and ${money(cfg.down)} down.</p>
+        <p class="muted">Monthly payment at ${mileageLabel(cfg.milesPerYear)}, same cash up front.</p>
         <div class="term-chart">${termChart(v, zip, cfg, dateKey)}</div>
       </section>
 
       <section class="section" style="padding-top:2rem">
         <h2>The same car across Southern California</h2>
         <p class="muted">
-          Identical configuration, identical day — only the ZIP changes. District sales tax,
-          dealer supply and the drive from the delivering store do the rest.
+          Identical configuration, identical day — only the ZIP changes. District sales tax, the
+          offer the local store is advertising, dealer supply and the drive from the delivering
+          store do the rest.
         </p>
         ${marketComparison(v, zip, cfg, dateKey)}
       </section>
@@ -160,13 +162,13 @@ export function render(ctx, params) {
 
     <aside class="quote-panel">
       <div class="quote-head">
-        <div class="faint">All-in daily rate · ${esc(zip.zip)}</div>
+        <div class="faint">Monthly payment · ${esc(zip.zip)}</div>
         <div class="quote-headline">
-          <span class="big">${moneyCents(q.dailyRate)}</span>
-          <span class="muted">per day</span>
+          <span class="big">${money(q.monthlyPayment)}</span>
+          <span class="muted">per month</span>
         </div>
         <div class="rate-sub" style="margin-top:0.35rem">
-          ${money(q.monthlyPayment)}/mo · ${money(q.driveOff)} due at signing
+          ${money(q.driveOff)} due at signing · ${q.term} months
         </div>
         ${q.isHotDeal ? '<div class="notice warn" style="margin-top:0.75rem">Extra lease cash on this model today.</div>' : ''}
       </div>
@@ -187,10 +189,19 @@ export function render(ctx, params) {
         </div>
 
         <div class="config-block">
-          <div class="config-label"><span>Cash down</span><b id="down-label">${money(cfg.down)}</b></div>
-          <input type="range" id="down-range" min="0" max="8000" step="250" value="${cfg.down}" />
-          <p class="faint" style="margin:0.25rem 0 0">
-            Every ${money(1000)} down trims roughly ${moneyCents(1000 / cfg.term / 30.4375)} a day — but you lose it if the car is totalled.
+          <div class="config-label"><span>Cash up front</span><b id="down-label">${money(q.down)}</b></div>
+          <div class="segmented" role="group" aria-label="Cash up front">
+            ${DOWN_MODES.map((m) => `<button type="button" data-down-mode="${m.id}" aria-pressed="${cfg.downMode === m.id}">${esc(m.label)}</button>`).join('')}
+          </div>
+          ${cfg.downMode === 'custom'
+            ? `<input type="range" id="down-range" style="margin-top:0.5rem" min="0" max="10000" step="250" value="${cfg.customDown}" />`
+            : ''}
+          <p class="faint" style="margin:0.35rem 0 0">
+            ${cfg.downMode === 'dealer'
+              ? `${esc(q.dealer.name)} is advertising ${money(q.dealer.down)} on this model through ${esc(shortDate(q.dealer.expires))}.`
+              : cfg.downMode === 'zero'
+                ? `Nothing down. Every ${money(1000)} you would have put down is worth about ${money(1000 / cfg.term)} a month.`
+                : `Your figure. Cap cost reductions are taxed at ${pct(q.taxRate, 2)} in ${esc(zip.city)} and are not refunded if the car is totalled.`}
           </p>
         </div>
 
@@ -205,8 +216,18 @@ export function render(ctx, params) {
           <div class="tile"><dt>Money factor</dt><dd style="font-size:1rem">${mf(q.moneyFactor)}<small> · ${q.apr.toFixed(2)}% APR</small></dd></div>
           <div class="tile"><dt>Residual</dt><dd style="font-size:1rem">${pct(q.residualPct)}<small> · ${money(q.residualValue)}</small></dd></div>
           <div class="tile"><dt>Miles included</dt><dd style="font-size:1rem">${num(q.milesIncluded)}</dd></div>
-          <div class="tile"><dt>Cost per mile</dt><dd style="font-size:1rem">${moneyCents(q.costPerMile)}</dd></div>
+          <div class="tile"><dt>Total of lease</dt><dd style="font-size:1rem">${money(q.totalCost)}</dd></div>
         </dl>
+
+        <div class="dealer-panel">
+          <div class="dealer-panel-head">
+            <span class="dealer-kind ${q.dealer.kind}">${esc(DEAL_KIND_LABEL[q.dealer.kind])}</span>
+            <span class="faint">Ends ${esc(shortDate(q.dealer.expires))}</span>
+          </div>
+          <b>${esc(q.dealer.name)}</b>
+          <div class="faint">${esc(q.dealer.city)} · ${q.dealer.distanceMi} mi from ${esc(zip.zip)}</div>
+          <p style="margin:0.5rem 0 0;font-size:0.86rem">${esc(q.dealer.headline)}</p>
+        </div>
 
         <div class="notice ${q.stock.inStock ? 'good' : 'info'}" style="margin-top:1rem">
           ${q.stock.inStock
@@ -243,6 +264,9 @@ export function render(ctx, params) {
         btn.addEventListener('click', () => setConfig({ colorIndex: Number(btn.dataset.color) }));
       });
       root.querySelector('#credit-select')?.addEventListener('change', (e) => setConfig({ creditTier: e.target.value }));
+      root.querySelectorAll('[data-down-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => setConfig({ downMode: btn.dataset.downMode }));
+      });
       // Drag updates the label only; the quote recalculates once the drag ends,
       // so the whole panel isn't rebuilt on every pixel of movement.
       const down = root.querySelector('#down-range');
@@ -250,7 +274,7 @@ export function render(ctx, params) {
       down?.addEventListener('input', () => {
         if (downLabel) downLabel.textContent = money(Number(down.value));
       });
-      down?.addEventListener('change', () => setConfig({ down: Number(down.value) }));
+      down?.addEventListener('change', () => setConfig({ customDown: Number(down.value) }));
     },
 
     focusHint: '#down-range',

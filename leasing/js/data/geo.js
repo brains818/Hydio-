@@ -30,75 +30,80 @@ const CA = {
  *   demand    >1 is a hot market: dealers discount less off MSRP
  *   supply    scales how many matching units sit within range
  *   transport delivery charge from the nearest partner dealer
+ *   downBias  how much cash local dealers advertise up front — affluent
+ *             coastal stores lead with a big drive-off, volume inland stores
+ *             lead with sign-and-drive
  */
 const REGIONS = {
-  '900': ['Central Los Angeles', 'Los Angeles', 0.095, 1.06, 1.25, 0],
-  '901': ['Southeast Los Angeles', 'Los Angeles', 0.1025, 1.03, 1.15, 0],
-  '902': ['Westside', 'Los Angeles', 0.095, 1.08, 1.15, 0],
-  '903': ['Inglewood & Hawthorne', 'Los Angeles', 0.10, 1.04, 1.10, 0],
-  '904': ['Santa Monica & West LA', 'Los Angeles', 0.0975, 1.09, 1.10, 0],
-  '905': ['South Bay', 'Los Angeles', 0.0975, 1.06, 1.15, 0],
-  '906': ['Long Beach', 'Los Angeles', 0.1025, 1.04, 1.20, 0],
-  '907': ['Long Beach & Lakewood', 'Los Angeles', 0.1025, 1.03, 1.15, 0],
-  '908': ['Long Beach & Signal Hill', 'Los Angeles', 0.1025, 1.03, 1.10, 0],
-  '910': ['Pasadena & Foothills', 'Los Angeles', 0.1025, 1.05, 1.05, 0],
-  '911': ['Pasadena', 'Los Angeles', 0.1025, 1.05, 1.05, 0],
-  '912': ['Glendale', 'Los Angeles', 0.1025, 1.05, 1.05, 0],
-  '913': ['West San Fernando Valley', 'Los Angeles', 0.095, 1.05, 1.15, 0],
-  '914': ['San Fernando Valley', 'Los Angeles', 0.095, 1.05, 1.15, 0],
-  '915': ['Burbank', 'Los Angeles', 0.1025, 1.05, 1.05, 0],
-  '916': ['North Hollywood', 'Los Angeles', 0.095, 1.05, 1.05, 0],
-  '917': ['San Gabriel Valley', 'Los Angeles', 0.10, 1.03, 1.10, 0],
-  '918': ['Alhambra & Monterey Park', 'Los Angeles', 0.10, 1.03, 1.05, 0],
-  '919': ['East & South San Diego County', 'San Diego', 0.0775, 1.02, 1.00, 0],
-  '920': ['North San Diego County', 'San Diego', 0.0775, 1.03, 1.00, 0],
-  '921': ['San Diego', 'San Diego', 0.0775, 1.05, 1.15, 0],
-  '922': ['Coachella Valley & Imperial', 'Riverside', 0.0875, 0.98, 0.75, 195],
-  '923': ['High Desert', 'San Bernardino', 0.0775, 0.97, 0.85, 125],
-  '924': ['San Bernardino & Inland Valley', 'San Bernardino', 0.0775, 0.98, 0.95, 95],
-  '925': ['Riverside & Temecula Valley', 'Riverside', 0.0775, 1.00, 1.00, 95],
-  '926': ['Central Orange County', 'Orange', 0.0775, 1.06, 1.20, 0],
-  '927': ['Santa Ana & Tustin', 'Orange', 0.0925, 1.04, 1.10, 0],
-  '928': ['North Orange County', 'Orange', 0.0775, 1.04, 1.15, 0],
-  '930': ['Ventura County', 'Ventura', 0.0725, 1.02, 0.95, 95],
-  '931': ['Santa Barbara', 'Santa Barbara', 0.0775, 1.03, 0.80, 145],
+  '900': ['Central Los Angeles', 'Los Angeles', 0.095, 1.06, 1.25, 0, 1.0],
+  '901': ['Southeast Los Angeles', 'Los Angeles', 0.1025, 1.03, 1.15, 0, 0.75],
+  '902': ['West & South Los Angeles', 'Los Angeles', 0.095, 1.08, 1.15, 0, 1.3],
+  '903': ['Inglewood & Hawthorne', 'Los Angeles', 0.10, 1.04, 1.10, 0, 0.8],
+  '904': ['Santa Monica & West LA', 'Los Angeles', 0.0975, 1.09, 1.10, 0, 1.3],
+  '905': ['South Bay', 'Los Angeles', 0.0975, 1.06, 1.15, 0, 1.1],
+  '906': ['Long Beach', 'Los Angeles', 0.1025, 1.04, 1.20, 0, 0.95],
+  '907': ['Long Beach & Lakewood', 'Los Angeles', 0.1025, 1.03, 1.15, 0, 0.9],
+  '908': ['Long Beach & Signal Hill', 'Los Angeles', 0.1025, 1.03, 1.10, 0, 0.9],
+  '910': ['Pasadena & Foothills', 'Los Angeles', 0.1025, 1.05, 1.05, 0, 1.2],
+  '911': ['Pasadena', 'Los Angeles', 0.1025, 1.05, 1.05, 0, 1.2],
+  '912': ['Glendale', 'Los Angeles', 0.1025, 1.05, 1.05, 0, 1.15],
+  '913': ['West San Fernando Valley', 'Los Angeles', 0.095, 1.05, 1.15, 0, 1.1],
+  '914': ['San Fernando Valley', 'Los Angeles', 0.095, 1.05, 1.15, 0, 1.0],
+  '915': ['Burbank', 'Los Angeles', 0.1025, 1.05, 1.05, 0, 1.15],
+  '916': ['North Hollywood', 'Los Angeles', 0.095, 1.05, 1.05, 0, 0.95],
+  '917': ['San Gabriel Valley', 'Los Angeles', 0.10, 1.03, 1.10, 0, 0.85],
+  '918': ['Alhambra & Monterey Park', 'Los Angeles', 0.10, 1.03, 1.05, 0, 0.85],
+  '919': ['East & South San Diego County', 'San Diego', 0.0775, 1.02, 1.00, 0, 0.85],
+  '920': ['North San Diego County', 'San Diego', 0.0775, 1.03, 1.00, 0, 1.1],
+  '921': ['San Diego', 'San Diego', 0.0775, 1.05, 1.15, 0, 1.05],
+  '922': ['Coachella Valley & Imperial', 'Riverside', 0.0875, 0.98, 0.75, 195, 0.75],
+  '923': ['High Desert', 'San Bernardino', 0.0775, 0.97, 0.85, 125, 0.7],
+  '924': ['San Bernardino & Inland Valley', 'San Bernardino', 0.0775, 0.98, 0.95, 95, 0.75],
+  '925': ['Riverside & Temecula Valley', 'Riverside', 0.0775, 1.00, 1.00, 95, 0.8],
+  '926': ['Central Orange County', 'Orange', 0.0775, 1.06, 1.20, 0, 1.25],
+  '927': ['Santa Ana & Tustin', 'Orange', 0.0925, 1.04, 1.10, 0, 0.9],
+  '928': ['North Orange County', 'Orange', 0.0775, 1.04, 1.15, 0, 1.0],
+  '930': ['Ventura County', 'Ventura', 0.0725, 1.02, 0.95, 95, 1.05],
+  '931': ['Santa Barbara', 'Santa Barbara', 0.0775, 1.03, 0.80, 145, 1.2],
 };
 
 /**
  * City-level district tax rates, scanned in order — **first match wins**, so
  * narrow entries are listed before the broad ones they sit inside. Ranges are
  * inclusive on the 5-digit ZIP. A fourth element overrides the submarket's
- * county, for the prefixes that straddle a county line.
+ * county, for the prefixes that straddle a county line; a fifth overrides its
+ * downBias, for the prefixes that mix very different neighbourhoods — 902xx
+ * runs from Beverly Hills to South Gate.
  */
 const CITIES = [
   // --- Los Angeles County, coastal and Westside
   ['Santa Monica', 0.1025, [[90401, 90411]]],
   ['Culver City', 0.1025, [[90230, 90233]]],
-  ['Beverly Hills', 0.095, [[90209, 90213]]],
+  ['Beverly Hills', 0.095, [[90209, 90213]], null, 1.40],
   ['El Segundo', 0.095, [[90245, 90245]]],
   ['Manhattan Beach', 0.095, [[90266, 90267]]],
   ['Hermosa Beach', 0.0975, [[90254, 90254]]],
   ['Redondo Beach', 0.095, [[90277, 90278]]],
-  ['Malibu', 0.095, [[90263, 90265]]],
+  ['Malibu', 0.095, [[90263, 90265]], null, 1.35],
   ['Inglewood', 0.10, [[90301, 90312]]],
-  ['Hawthorne', 0.1025, [[90250, 90251]]],
-  ['Gardena', 0.1025, [[90247, 90249]]],
+  ['Hawthorne', 0.1025, [[90250, 90251]], null, 0.80],
+  ['Gardena', 0.1025, [[90247, 90249]], null, 0.85],
   ['Torrance', 0.10, [[90501, 90510]]],
-  ['Carson', 0.1025, [[90745, 90749]]],
+  ['Carson', 0.1025, [[90745, 90749]], null, 0.90],
   ['San Pedro', 0.095, [[90731, 90734]]],
 
   // --- Los Angeles County, south and southeast
   ['Long Beach', 0.1025, [[90801, 90899]]],
   ['Lakewood', 0.1025, [[90711, 90716]]],
-  ['Compton', 0.1025, [[90220, 90224]]],
+  ['Compton', 0.1025, [[90220, 90224]], null, 0.70],
   ['Downey', 0.10, [[90239, 90242]]],
   ['Norwalk', 0.1025, [[90650, 90652]]],
   ['Whittier', 0.1025, [[90601, 90610]]],
   ['Santa Fe Springs', 0.105, [[90670, 90671]]],
   ['La Habra', 0.0825, [[90631, 90633]], 'Orange'],
   ['Cerritos', 0.0975, [[90703, 90704]]],
-  ['Huntington Park', 0.1025, [[90255, 90255]]],
-  ['South Gate', 0.1025, [[90280, 90280]]],
+  ['Huntington Park', 0.1025, [[90255, 90255]], null, 0.70],
+  ['South Gate', 0.1025, [[90280, 90280]], null, 0.70],
 
   // --- Los Angeles County, valleys and foothills
   ['Pasadena', 0.1025, [[91101, 91189]]],
@@ -225,9 +230,9 @@ export function isValidZip(zip) {
 }
 
 function cityFor(zipNumber) {
-  for (const [city, rate, ranges, county] of CITIES) {
+  for (const [city, rate, ranges, county, downBias] of CITIES) {
     for (const [lo, hi] of ranges) {
-      if (zipNumber >= lo && zipNumber <= hi) return { city, rate, county };
+      if (zipNumber >= lo && zipNumber <= hi) return { city, rate, county, downBias };
     }
   }
   return null;
@@ -252,7 +257,7 @@ export function lookupZip(zip) {
   const region = REGIONS[clean.slice(0, 3)];
   if (!region) return null;
 
-  const [regionName, county, regionRate, demand, supply, transportFee] = region;
+  const [regionName, county, regionRate, demand, supply, transportFee, downBias] = region;
   const match = cityFor(Number(clean));
   const seed = hashString(`zip:${clean}`);
 
@@ -272,6 +277,7 @@ export function lookupZip(zip) {
     demand: Number((demand + jitter).toFixed(4)),
     supply,
     transportFee,
+    downBias: match?.downBias ?? downBias,
     tax: { rate: match?.rate ?? regionRate, base: CA.baseTaxRate },
     docFee: CA.docFeeCap,
     evCredit: CA.evCredit,

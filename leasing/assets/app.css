@@ -239,7 +239,9 @@ img, svg { max-width: 100%; }
   display: flex; gap: 0.5rem; margin: 1.5rem 0 0.75rem; max-width: 460px;
 }
 .zip-search input {
-  flex: 1; min-width: 0;
+  /* width:0 as well as min-width:0 — an input's intrinsic size (default
+     size=20) otherwise leaks into the grid track and overflows narrow screens. */
+  flex: 1 1 0; width: 0; min-width: 0;
   padding: 0.85rem 1rem; font: inherit; font-size: 1.05rem; letter-spacing: 0.08em;
   border-radius: var(--radius); border: 1px solid var(--border-strong);
   background: var(--bg-elevated); color: var(--text);
@@ -303,6 +305,7 @@ img, svg { max-width: 100%; }
   border: 1px solid var(--border); color: var(--text-muted);
 }
 .badge.hot { background: var(--warning-soft); color: var(--warning); border-color: transparent; }
+.badge.deal { background: var(--positive-soft); color: var(--positive); border-color: transparent; }
 .badge.ev { background: var(--positive-soft); color: var(--positive); border-color: transparent; }
 .badge.stock { background: var(--accent-soft); color: var(--accent-text); border-color: transparent; }
 
@@ -323,6 +326,31 @@ img, svg { max-width: 100%; }
   font-size: 0.8rem; color: var(--text-muted); margin-top: 0.7rem;
 }
 .spec-row span { display: inline-flex; align-items: center; gap: 0.3rem; }
+
+/* Who is actually delivering the car, and on what offer. */
+.dealer-line {
+  display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;
+  margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px dashed var(--border);
+  font-size: 0.8rem; color: var(--text-muted);
+}
+.dealer-kind {
+  font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 0.16rem 0.45rem; border-radius: 6px;
+  background: var(--bg-sunken); color: var(--text-muted);
+}
+.dealer-kind.signAndDrive { background: var(--positive-soft); color: var(--positive); }
+.dealer-kind.markdown { background: var(--warning-soft); color: var(--warning); }
+.dealer-kind.advertised { background: var(--accent-soft); color: var(--accent-text); }
+
+.dealer-panel {
+  margin-top: 1rem; padding: 0.85rem 0.95rem;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--bg-sunken); font-size: 0.9rem;
+}
+.dealer-panel-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.5rem; margin-bottom: 0.45rem;
+}
 
 .card-actions {
   margin-top: auto; padding: 0.75rem 1.05rem; border-top: 1px solid var(--border);

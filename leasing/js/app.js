@@ -4,7 +4,7 @@ import { VEHICLES } from './data/vehicles.js';
 import { lookupZip, isValidZip, SAMPLE_ZIPS, SERVICE_AREA } from './data/geo.js';
 import { quote } from './lib/pricing.js';
 import { boardWithTrend, rateDateKey, msUntilRefresh, formatCountdown } from './lib/rates.js';
-import { moneyCents, esc, longDate } from './lib/format.js';
+import { money, esc, longDate } from './lib/format.js';
 import * as store from './lib/store.js';
 import { route, setNotFound, start, resolve, navigate, afterRender } from './lib/router.js';
 
@@ -67,8 +67,9 @@ function paintTicker(ctx) {
   const trendClass = board.indexChange > 0 ? 'up' : board.indexChange < 0 ? 'down' : 'flat';
   const arrow = board.indexChange > 0 ? '▲' : board.indexChange < 0 ? '▼' : '■';
   const cheapest = priced.length
-    ? priced.reduce((best, cur) => (cur.q.dailyRate < best.q.dailyRate ? cur : best))
+    ? priced.reduce((best, cur) => (cur.q.monthlyPayment < best.q.monthlyPayment ? cur : best))
     : null;
+  const zeroDown = priced.filter(({ q }) => q.dealer.kind === 'signAndDrive').length;
 
   document.getElementById('rate-ticker').innerHTML = `
 <div class="ticker-inner">
@@ -81,7 +82,8 @@ function paintTicker(ctx) {
   ${cheapest
     ? `<span class="ticker-item">Lowest today
          <b><a href="#/vehicle/${esc(cheapest.v.id)}">${esc(cheapest.v.make)} ${esc(cheapest.v.model)}</a>
-         ${moneyCents(cheapest.q.dailyRate)}/day</b></span>`
+         ${money(cheapest.q.monthlyPayment)}/mo</b></span>
+       <span class="ticker-item">$0-down offers <b>${zeroDown}</b></span>`
     : ''}
   ${zip ? `<span class="ticker-item">${esc(zip.market)}</span>` : ''}
   <span class="ticker-item">Refreshes in <b id="ticker-countdown">${formatCountdown(msUntilRefresh())}</b></span>

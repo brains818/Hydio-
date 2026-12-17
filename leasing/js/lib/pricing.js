@@ -7,15 +7,12 @@
 //   rent charge/mo    = (adjusted cap cost + residual value) × money factor
 //   base payment      = depreciation + rent charge
 //
-// Sales tax is then applied using the method the shopper's state actually
-// uses, and everything due at signing is rolled into an all-in daily rate:
-//
-//   daily rate = (drive-off + remaining payments + disposition) / (term × 30.44)
+// California tax is then applied to each payment, and the cash due up front
+// comes from the delivering dealer's advertised offer — see data/dealers.js.
 
 import { vehicleDaily, availability, rateDateKey, marketBoard } from './rates.js';
 import { registrationFee } from '../data/geo.js';
-
-export const DAYS_PER_MONTH = 30.4375;
+import { dealerOffer } from '../data/dealers.js';
 
 export const TERMS = [24, 36, 39, 48];
 export const MILEAGE_OPTIONS = [7500, 10000, 12000, 15000];
@@ -31,10 +28,23 @@ const RESIDUAL_BY_TERM = { 24: 0.05, 36: 0, 39: -0.015, 48: -0.075 };
 const RESIDUAL_BY_MILES = { 7500: 0.02, 10000: 0.01, 12000: 0, 15000: -0.02 };
 const MF_BY_TERM = { 24: 0.00005, 36: 0, 39: 0.00008, 48: 0.00020 };
 
+/**
+ * How the cash due up front is decided.
+ *   dealer  take the delivering store's advertised offer (the default)
+ *   zero    push everything into the payment — nothing down but the fees
+ *   custom  the shopper names their own figure
+ */
+export const DOWN_MODES = [
+  { id: 'dealer', label: 'Dealer deal' },
+  { id: 'zero', label: '$0 down' },
+  { id: 'custom', label: 'Custom' },
+];
+
 export const DEFAULT_CONFIG = {
   term: 36,
   milesPerYear: 12000,
-  down: 2500,
+  downMode: 'dealer',
+  customDown: 2500,
   creditTier: 'tier1',
   colorIndex: 0,
 };
@@ -60,10 +70,13 @@ export function quote(vehicle, zip, config = {}, dateKey = rateDateKey()) {
   const tier = creditTier(cfg.creditTier);
   const daily = vehicleDaily(vehicle.id, dateKey);
   const board = boardFor(dateKey);
+  const dealer = dealerOffer(vehicle, zip, dateKey);
 
   // --- selling price -------------------------------------------------------
-  // Hot markets discount less; soft markets discount more.
-  const rawDiscount = vehicle.discount + board.discountDelta + daily.discountDelta;
+  // Hot markets discount less; soft markets discount more. A store running a
+  // markdown event puts more on the hood than its neighbours.
+  const rawDiscount =
+    vehicle.discount + board.discountDelta + daily.discountDelta + dealer.extraDiscount;
   const marketFactor = clamp(2 - zip.demand, 0.75, 1.3);
   const discountPct = clamp(rawDiscount * marketFactor, 0, 0.22);
   const sellingPrice = Math.round(vehicle.msrp * (1 - discountPct));
@@ -91,7 +104,14 @@ export function quote(vehicle, zip, config = {}, dateKey = rateDateKey()) {
   const apr = moneyFactor * 2400;
 
   // --- capitalized cost ----------------------------------------------------
-  const down = Math.max(0, Math.round(cfg.down || 0));
+  // The default cash up front is whatever the delivering store advertises for
+  // this model in this market today.
+  const downMode = DOWN_MODES.some((m) => m.id === cfg.downMode) ? cfg.downMode : 'dealer';
+  const down = downMode === 'zero'
+    ? 0
+    : downMode === 'custom'
+      ? Math.max(0, Math.round(cfg.customDown || 0))
+      : dealer.down;
   const grossCap = sellingPrice + vehicle.acqFee; // acquisition fee capitalized
   const capReduction = down + incentives;
   const adjustedCap = Math.max(residualValue * 1.02, grossCap - capReduction);
@@ -117,10 +137,8 @@ export function quote(vehicle, zip, config = {}, dateKey = rateDateKey()) {
 
   const totalPayments = monthlyPayment * term;
   const totalCost = driveOff + monthlyPayment * (term - 1) + vehicle.dispFee;
-  const dailyRate = totalCost / (term * DAYS_PER_MONTH);
 
   const stock = availability(vehicle.id, zip, dateKey);
-  const msrpMonthly = vehicle.msrp / term; // only used for the "vs. sticker" hint
 
   return {
     vehicleId: vehicle.id,
@@ -153,7 +171,9 @@ export function quote(vehicle, zip, config = {}, dateKey = rateDateKey()) {
     transportFee: zip.transportFee,
     govFees,
 
+    dealer,
     down,
+    downMode,
     adjustedCap,
     depreciation,
     rentCharge,
@@ -167,10 +187,8 @@ export function quote(vehicle, zip, config = {}, dateKey = rateDateKey()) {
     driveOff,
     totalPayments,
     totalCost,
-    dailyRate,
     milesIncluded: (miles * term) / 12,
     costPerMile: totalCost / ((miles * term) / 12),
-    msrpMonthly,
 
     stock,
     isHotDeal: daily.hot,
@@ -186,10 +204,10 @@ function boardFor(dateKey) {
 
 /** Cheapest-first sort helpers used by the browse view. */
 export const SORTS = [
-  { id: 'daily', label: 'Daily rate: low to high', cmp: (a, b) => a.q.dailyRate - b.q.dailyRate },
-  { id: 'daily-desc', label: 'Daily rate: high to low', cmp: (a, b) => b.q.dailyRate - a.q.dailyRate },
   { id: 'monthly', label: 'Monthly payment: low to high', cmp: (a, b) => a.q.monthlyPayment - b.q.monthlyPayment },
+  { id: 'monthly-desc', label: 'Monthly payment: high to low', cmp: (a, b) => b.q.monthlyPayment - a.q.monthlyPayment },
   { id: 'driveoff', label: 'Due at signing: low to high', cmp: (a, b) => a.q.driveOff - b.q.driveOff },
+  { id: 'total', label: 'Total cost of lease: low to high', cmp: (a, b) => a.q.totalCost - b.q.totalCost },
   { id: 'popular', label: 'Most popular', cmp: (a, b) => b.v.popularity - a.v.popularity },
   { id: 'msrp', label: 'MSRP: high to low', cmp: (a, b) => b.v.msrp - a.v.msrp },
 ];

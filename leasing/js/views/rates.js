@@ -1,21 +1,24 @@
-// rates.js — the full daily rate sheet for the shopper's ZIP.
+// rates.js — the full rate sheet for the shopper's ZIP, refreshed daily.
 
 import { taxNote } from '../data/geo.js';
-import { esc, money, moneyCents, num, pct, mf, longDate, mileageLabel } from '../lib/format.js';
+import { DEAL_KIND_LABEL } from '../data/dealers.js';
+import { esc, money, num, pct, mf, longDate, mileageLabel } from '../lib/format.js';
 import { zipGate, pageHead, vehicleTitle } from '../ui/components.js';
 import { formatCountdown, msUntilRefresh } from '../lib/rates.js';
 
 function csvFor(priced, zip, dateKey) {
   const header = [
-    'date', 'zip', 'market', 'year', 'make', 'model', 'trim', 'term_months',
-    'miles_per_year', 'daily_rate', 'monthly_payment', 'due_at_signing',
+    'date', 'zip', 'city', 'year', 'make', 'model', 'trim', 'term_months',
+    'miles_per_year', 'monthly_payment', 'cash_up_front', 'due_at_signing',
     'total_cost', 'money_factor', 'apr', 'residual_pct', 'selling_price', 'incentives',
+    'dealer', 'dealer_miles', 'offer', 'offer_ends',
   ];
   const rows = priced.map(({ v, q }) => [
-    dateKey, zip.zip, zip.market, v.year, v.make, v.model, v.trim, q.term,
-    q.milesPerYear, q.dailyRate.toFixed(2), q.monthlyPayment.toFixed(2), Math.round(q.driveOff),
+    dateKey, zip.zip, zip.city, v.year, v.make, v.model, v.trim, q.term,
+    q.milesPerYear, q.monthlyPayment.toFixed(2), q.down, Math.round(q.driveOff),
     Math.round(q.totalCost), q.moneyFactor.toFixed(5), q.apr.toFixed(2),
     (q.residualPct * 100).toFixed(1), q.sellingPrice, q.incentives,
+    q.dealer.name, q.dealer.distanceMi, DEAL_KIND_LABEL[q.dealer.kind], q.dealer.expires,
   ]);
   return [header, ...rows]
     .map((row) => row.map((cell) => (/[",\n]/.test(String(cell)) ? `"${String(cell).replace(/"/g, '""')}"` : cell)).join(','))
@@ -29,9 +32,9 @@ export function render(ctx) {
     return { html: `<div class="shell page">${pageHead("Today's rate sheet")}${zipGate()}</div>` };
   }
 
-  const sorted = priced.slice().sort((a, b) => a.q.dailyRate - b.q.dailyRate);
+  const sorted = priced.slice().sort((a, b) => a.q.monthlyPayment - b.q.monthlyPayment);
   const cheapest = sorted[0];
-  const hot = sorted.filter(({ q }) => q.isHotDeal);
+  const signAndDrive = sorted.filter(({ q }) => q.dealer.kind === 'signAndDrive').length;
   const trendClass = board.indexChange > 0 ? 'up' : board.indexChange < 0 ? 'down' : 'flat';
   const trendSign = board.indexChange > 0 ? '+' : '';
 
@@ -44,14 +47,14 @@ export function render(ctx) {
         <div class="faint">${esc(v.trim)}</div>
       </td>
       <td>${esc(v.segment)}</td>
-      <td class="num"><b>${moneyCents(q.dailyRate)}</b></td>
-      <td class="num">${money(q.monthlyPayment)}</td>
+      <td class="num"><b>${money(q.monthlyPayment)}</b></td>
+      <td class="num">${money(q.down)}</td>
       <td class="num">${money(q.driveOff)}</td>
+      <td>${esc(q.dealer.name)}<div class="faint">${q.dealer.distanceMi} mi</div></td>
+      <td><span class="dealer-kind ${q.dealer.kind}">${esc(DEAL_KIND_LABEL[q.dealer.kind])}</span></td>
       <td class="num">${mf(q.moneyFactor)}</td>
       <td class="num">${pct(q.residualPct, 0)}</td>
       <td class="num">${q.incentives ? money(q.incentives) : '—'}</td>
-      <td class="num">${q.stock.local || '—'}</td>
-      <td>${q.isHotDeal ? '<span class="badge hot">Rate drop</span>' : ''}</td>
     </tr>`,
     )
     .join('');
@@ -62,7 +65,9 @@ export function render(ctx) {
   ${pageHead(
     "Today's rate sheet",
     `Every model on program, quoted for <b>${esc(zip.zip)}</b> — ${esc(zip.market)} — on ${esc(longDate(dateKey))}
-     at ${state.config.term} months, ${mileageLabel(state.config.milesPerYear)}, ${money(state.config.down)} down.`,
+     at ${state.config.term} months, ${mileageLabel(state.config.milesPerYear)},
+     ${state.config.downMode === 'dealer' ? 'each store\u2019s advertised offer' :
+       state.config.downMode === 'zero' ? 'nothing down' : `${money(state.config.customDown)} down`}.`,
   )}
 
   <dl class="stat-tiles" style="margin-bottom:1.5rem">
@@ -75,8 +80,8 @@ export function render(ctx) {
       <dd style="font-size:1rem">${board.mfChangeBps === 0 ? 'Unchanged' : `${board.mfChangeBps > 0 ? '+' : ''}${board.mfChangeBps} bps`}<small> vs. yesterday</small></dd>
     </div>
     <div class="tile"><dt>Lease cash</dt><dd>${Math.round(board.incentiveMult * 100)}<small>% of program</small></dd></div>
-    <div class="tile"><dt>Lowest daily</dt><dd>${moneyCents(cheapest.q.dailyRate)}</dd></div>
-    <div class="tile"><dt>Rate drops today</dt><dd>${hot.length}</dd></div>
+    <div class="tile"><dt>Lowest payment</dt><dd>${money(cheapest.q.monthlyPayment)}<small>/mo</small></dd></div>
+    <div class="tile"><dt>$0-down offers</dt><dd>${signAndDrive}</dd></div>
     <div class="tile"><dt>Next refresh</dt><dd style="font-size:1rem" id="refresh-countdown">${formatCountdown(msUntilRefresh())}</dd></div>
   </dl>
 
@@ -89,7 +94,7 @@ export function render(ctx) {
   </div>
 
   <div class="results-bar">
-    <p class="muted" style="margin:0">${num(sorted.length)} models · sorted by daily rate</p>
+    <p class="muted" style="margin:0">${num(sorted.length)} models · sorted by monthly payment</p>
     <button type="button" class="btn sm" id="copy-csv">Copy this rate sheet (CSV)</button>
   </div>
 
@@ -97,9 +102,9 @@ export function render(ctx) {
     <table class="data">
       <thead>
         <tr>
-          <th>Vehicle</th><th>Segment</th><th class="num">Daily</th><th class="num">Monthly</th>
-          <th class="num">At signing</th><th class="num">MF</th><th class="num">Residual</th>
-          <th class="num">Lease cash</th><th class="num">Local</th><th></th>
+          <th>Vehicle</th><th>Segment</th><th class="num">Monthly</th><th class="num">Cash up front</th>
+          <th class="num">At signing</th><th>Delivering dealer</th><th>Offer</th>
+          <th class="num">MF</th><th class="num">Residual</th><th class="num">Lease cash</th>
         </tr>
       </thead>
       <tbody>${rows}</tbody>

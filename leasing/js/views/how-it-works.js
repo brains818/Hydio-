@@ -2,7 +2,7 @@
 
 import { SERVICE_AREA, taxRateRange } from '../data/geo.js';
 import { VEHICLES } from '../data/vehicles.js';
-import { money, moneyCents } from '../lib/format.js';
+import { money } from '../lib/format.js';
 import { pageHead } from '../ui/components.js';
 
 export function render() {
@@ -66,17 +66,28 @@ export function render() {
   </section>
 
   <section class="section">
-    <h2>3. Why we lead with a daily rate</h2>
+    <h2>3. Where the cash up front comes from</h2>
     <p class="muted">
-      Monthly payments are the easiest number in the car business to manipulate. Move ${money(3000)}
-      to the signing table and the payment drops about ${moneyCents(83)} a month on a 36-month deal —
-      but you haven't saved anything, you have prepaid. Stretch a 36-month term to 48 and the payment
-      falls again while the total cost rises.
+      A payment on its own tells you very little: move ${money(3000)} to the signing table and it
+      drops about ${money(83)} a month on a 36-month lease, but you have prepaid, not saved. So we
+      show both halves of the offer, and the cash half is not a number we make up — it comes from
+      the store that would actually deliver the car.
     </p>
-    <p class="muted">
-      The all-in daily rate closes those doors. It divides <em>everything</em> — drive-off, every
-      payment, the disposition fee at turn-in — by the number of days you hold the keys. It is the
-      one number that gets worse when a deal gets worse.
+    <ul class="feature-list">
+      <li><b>The area sets the posture.</b> Stores in Beverly Hills, Newport Beach and Santa Monica
+          advertise a large drive-off and a low payment, because that is what sells there. Stores in
+          Riverside, Victorville, South Gate and El Centro lead with sign-and-drive, because moving
+          metal matters more than front-end gross.</li>
+      <li><b>The store sets the deal.</b> Each dealer runs its own offer on each model, refreshed
+          with the lender board: a plain advertised special, a $0-down sign-and-drive, or a markdown
+          event that puts extra money on the hood instead of the drive-off.</li>
+      <li><b>You can override either way.</b> Switch to $0 down to push everything into the payment,
+          or name your own figure. Remember that in California a capitalized cost reduction is taxed
+          at your district rate, and it is not refunded if the car is written off.</li>
+    </ul>
+    <p class="muted" style="margin-top:1rem">
+      The total cost of the lease is printed next to every quote, which is the number that actually
+      settles which offer is cheaper.
     </p>
   </section>
 
@@ -87,8 +98,9 @@ export function render() {
       programs on a rolling basis, and manufacturers layer Southern California regional lease cash
       on top — this is one of the most heavily subvented markets in the country, especially on EVs.
       A model that is the best value on the board today can be mid-pack tomorrow. Our board
-      refreshes at midnight Pacific; a quote you save is repriced automatically the next morning,
-      and reservations hold the day's rate for 48 hours.
+      refreshes at midnight Pacific, and so do the dealer offers on it; a quote you save is
+      repriced automatically the next morning, and reservations hold the day's payment for 48 hours.
+      Advertised specials run to the end of the calendar month.
     </p>
   </section>
 

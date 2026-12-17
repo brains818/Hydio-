@@ -1,18 +1,19 @@
 // browse.js — filterable inventory grid, priced live for the shopper's ZIP.
 
 import { MAKES, BODIES, FUELS } from '../data/vehicles.js';
-import { SORTS, TERMS, MILEAGE_OPTIONS, CREDIT_TIERS } from '../lib/pricing.js';
-import { esc, money, moneyCents, num, mileageLabel } from '../lib/format.js';
+import { SORTS, TERMS, MILEAGE_OPTIONS, CREDIT_TIERS, DOWN_MODES } from '../lib/pricing.js';
+import { esc, money, num, mileageLabel } from '../lib/format.js';
 import { vehicleCard, zipGate, pageHead } from '../ui/components.js';
 import { setFilters, setConfig, resetFilters } from '../lib/store.js';
 
-const DOWN_STEPS = [0, 1000, 2500, 4000, 6000];
+const CUSTOM_DOWN_STEPS = [1000, 2500, 4000, 6000, 8000];
 
 function matches(v, q, f) {
   if (f.bodies.length && !f.bodies.includes(v.body)) return false;
   if (f.makes.length && !f.makes.includes(v.make)) return false;
   if (f.fuels.length && !f.fuels.includes(v.fuel)) return false;
-  if (f.maxDaily != null && q.dailyRate > f.maxDaily) return false;
+  if (f.maxMonthly != null && q.monthlyPayment > f.maxMonthly) return false;
+  if (f.maxDriveOff != null && q.driveOff > f.maxDriveOff) return false;
   if (f.search) {
     const hay = `${v.year} ${v.make} ${v.model} ${v.trim} ${v.segment} ${v.body}`.toLowerCase();
     if (!f.search.toLowerCase().split(/\s+/).every((word) => hay.includes(word))) return false;
@@ -56,17 +57,23 @@ export function render(ctx) {
   const sort = SORTS.find((s) => s.id === f.sort) ?? SORTS[0];
   results.sort(sort.cmp);
 
-  const rates = priced.map(({ q }) => q.dailyRate);
-  const rateCeiling = Math.ceil(Math.max(...rates) / 5) * 5;
-  const rateFloor = Math.floor(Math.min(...rates));
-  const maxDaily = f.maxDaily ?? rateCeiling;
+  const payments = priced.map(({ q }) => q.monthlyPayment);
+  const rateCeiling = Math.ceil(Math.max(...payments) / 50) * 50;
+  const rateFloor = Math.floor(Math.min(...payments) / 50) * 50;
+  const maxMonthly = f.maxMonthly ?? rateCeiling;
+
+  const driveOffs = priced.map(({ q }) => q.driveOff);
+  const driveCeiling = Math.ceil(Math.max(...driveOffs) / 500) * 500;
+  const driveFloor = Math.floor(Math.min(...driveOffs) / 500) * 500;
+  const maxDriveOff = f.maxDriveOff ?? driveCeiling;
 
   const bodyCounts = facetCounts(priced, f, 'bodies', BODIES.map((b) => b.id));
   const makeCounts = facetCounts(priced, f, 'makes', MAKES);
   const fuelCounts = facetCounts(priced, f, 'fuels', FUELS.map((x) => x.id));
 
   const activeCount =
-    f.bodies.length + f.makes.length + f.fuels.length + (f.maxDaily != null ? 1 : 0) + (f.search ? 1 : 0);
+    f.bodies.length + f.makes.length + f.fuels.length
+    + (f.maxMonthly != null ? 1 : 0) + (f.maxDriveOff != null ? 1 : 0) + (f.search ? 1 : 0);
 
   return {
     html: `
@@ -74,7 +81,9 @@ export function render(ctx) {
   ${pageHead(
     'Browse leases',
     `Every payment below is quoted for <b>${esc(zip.zip)}</b> — ${esc(zip.market)} — at ${cfg.term} months,
-     ${mileageLabel(cfg.milesPerYear)}, ${money(cfg.down)} down.`,
+     ${mileageLabel(cfg.milesPerYear)}, ${cfg.downMode === 'dealer'
+       ? 'using each store\u2019s advertised offer'
+       : cfg.downMode === 'zero' ? 'nothing down' : `${money(cfg.customDown)} down`}.`,
   )}
 
   <div class="browse-layout">
@@ -97,10 +106,17 @@ export function render(ctx) {
         <div class="segmented" role="group" aria-label="Annual mileage">
           ${MILEAGE_OPTIONS.map((m) => `<button type="button" data-config="milesPerYear" data-value="${m}" aria-pressed="${cfg.milesPerYear === m}">${m / 1000}k</button>`).join('')}
         </div>
-        <div class="config-label" style="margin-top:0.75rem"><span>Down payment</span><b>${money(cfg.down)}</b></div>
-        <div class="segmented" role="group" aria-label="Down payment">
-          ${DOWN_STEPS.map((d) => `<button type="button" data-config="down" data-value="${d}" aria-pressed="${cfg.down === d}">${d === 0 ? '0' : `${d / 1000}k`}</button>`).join('')}
+        <div class="config-label" style="margin-top:0.75rem"><span>Cash up front</span></div>
+        <div class="segmented" role="group" aria-label="Cash up front">
+          ${DOWN_MODES.map((m) => `<button type="button" data-down-mode="${m.id}" aria-pressed="${cfg.downMode === m.id}">${esc(m.label)}</button>`).join('')}
         </div>
+        ${cfg.downMode === 'custom'
+          ? `<div class="segmented" style="margin-top:0.3rem" role="group" aria-label="Custom down payment">
+               ${CUSTOM_DOWN_STEPS.map((d) => `<button type="button" data-config="customDown" data-value="${d}" aria-pressed="${cfg.customDown === d}">${d / 1000}k</button>`).join('')}
+             </div>`
+          : `<p class="faint" style="margin:0.35rem 0 0">${cfg.downMode === 'dealer'
+              ? 'Each listing uses the delivering store’s advertised offer for your area.'
+              : 'Nothing down — fees and first payment only.'}</p>`}
         <div class="config-label" style="margin-top:0.75rem"><span>Credit tier</span></div>
         <select id="filter-credit" class="field" style="width:100%;padding:0.5rem 0.6rem;border-radius:9px;border:1px solid var(--border-strong);background:var(--bg-elevated);color:var(--text);font:inherit">
           ${CREDIT_TIERS.map((t) => `<option value="${t.id}" ${cfg.creditTier === t.id ? 'selected' : ''}>${esc(t.label)} — ${esc(t.range)}</option>`).join('')}
@@ -108,11 +124,20 @@ export function render(ctx) {
       </div>
 
       <div class="filter-group">
-        <h4>Max daily rate</h4>
-        <div class="config-label"><span>Up to</span><b>${moneyCents(maxDaily)}/day</b></div>
-        <input type="range" id="filter-daily" min="${rateFloor}" max="${rateCeiling}" step="1" value="${maxDaily}" />
+        <h4>Monthly payment</h4>
+        <div class="config-label"><span>Up to</span><b>${money(maxMonthly)}/mo</b></div>
+        <input type="range" id="filter-monthly" min="${rateFloor}" max="${rateCeiling}" step="25" value="${maxMonthly}" />
         <div class="spec-row" style="justify-content:space-between">
-          <span>${moneyCents(rateFloor)}</span><span>${moneyCents(rateCeiling)}</span>
+          <span>${money(rateFloor)}</span><span>${money(rateCeiling)}</span>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <h4>Due at signing</h4>
+        <div class="config-label"><span>Up to</span><b>${money(maxDriveOff)}</b></div>
+        <input type="range" id="filter-driveoff" min="${driveFloor}" max="${driveCeiling}" step="250" value="${maxDriveOff}" />
+        <div class="spec-row" style="justify-content:space-between">
+          <span>${money(driveFloor)}</span><span>${money(driveCeiling)}</span>
         </div>
       </div>
 
@@ -184,10 +209,20 @@ export function render(ctx) {
         setFilters({ sort: e.target.value });
       });
 
-      const daily = root.querySelector('#filter-daily');
-      daily?.addEventListener('change', () => {
-        const value = Number(daily.value);
-        setFilters({ maxDaily: value >= rateCeiling ? null : value });
+      root.querySelectorAll('[data-down-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => setConfig({ downMode: btn.dataset.downMode }));
+      });
+
+      const monthly = root.querySelector('#filter-monthly');
+      monthly?.addEventListener('change', () => {
+        const value = Number(monthly.value);
+        setFilters({ maxMonthly: value >= rateCeiling ? null : value });
+      });
+
+      const driveOff = root.querySelector('#filter-driveoff');
+      driveOff?.addEventListener('change', () => {
+        const value = Number(driveOff.value);
+        setFilters({ maxDriveOff: value >= driveCeiling ? null : value });
       });
 
       const search = root.querySelector('#filter-search');
