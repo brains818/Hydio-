@@ -1,8 +1,9 @@
-# BrokerLease — Southern California leases by the day
+# BrokerLease — Southern California lease broker
 
-A vehicle-leasing storefront for **Southern California only**, where every
-listing is priced as an **all-in daily rate for the shopper's ZIP code**, and
-the whole rate board **refreshes every day**.
+A vehicle-leasing storefront for **Southern California only**. Every listing
+carries both halves of a real offer: the **monthly payment**, and the **cash the
+delivering dealer is actually advertising** to get it. The whole rate board
+**refreshes every day**.
 
 Service area: Los Angeles, Orange, San Diego, Riverside, San Bernardino,
 Imperial, Ventura and Santa Barbara counties — 30 submarkets and 108 cities.
@@ -69,15 +70,28 @@ capitalized cost reduction at signing. What varies, ZIP by ZIP, is:
 The dealer documentation fee is the one thing that doesn't move: California caps
 it at $85 statewide. Electric vehicles pick up a California clean-vehicle credit.
 
-**Daily rates.** The headline number is total cost ÷ days held:
+**Down payments from the area and the dealer.** A payment on its own is easy to
+flatter — move cash to the signing table and it drops. So the cash half of the
+offer is not a slider default: `data/dealers.js` resolves each quote to a real
+delivering store and the deal it is running today.
 
-```
-daily rate = (due at signing + remaining payments + disposition fee)
-             ÷ (term × 30.4375)
-```
+- **The area sets the posture.** Each ZIP carries a `downBias`. Beverly Hills
+  (1.40), Santa Monica (1.30) and Newport Beach (1.25) advertise a large
+  drive-off and a low payment; Victorville, South Gate, Compton (0.70) and
+  Riverside (0.80) lead with sign-and-drive. Where a 3-digit prefix mixes very
+  different neighbourhoods — 902xx runs from Beverly Hills to South Gate — the
+  city overrides the submarket.
+- **The store sets the deal.** Each dealer runs one of three offers per model,
+  refreshed with the lender board: an *advertised special* (a snapped,
+  marketing-shaped drive-off), a *$0-down sign-and-drive*, or a *markdown event*
+  that puts extra money on the hood instead of the drive-off. Sign-and-drive is
+  roughly 50% likely inland and 18% on the coast. Specials expire at month end.
+- **Dealers are named and placed.** Quotes resolve to a store on a real SoCal
+  auto row — Cerritos Auto Square, the Mile of Cars in National City, Kearny
+  Mesa, Tustin — with a distance from the shopper's ZIP.
 
-Unlike a monthly payment, it cannot be improved by moving money to the signing
-table or stretching the term — which is the whole argument for leading with it.
+The shopper can override with **$0 down** or a **custom** figure; total cost of
+the lease is printed alongside so the trade-off is visible.
 
 **A board that moves.** `lib/rates.js` derives a deterministic market index from
 the calendar date: a regional money-factor shift, an incentive multiplier, a
@@ -85,11 +99,11 @@ discount delta, plus per-vehicle daily lease cash. Everyone shopping the same ZI
 on the same day sees identical numbers; tomorrow's board differs. It rolls over
 at local midnight, and the ticker counts down to it.
 
-**The rest.** Faceted browse with live facet counts, a lease configurator (term,
-annual mileage, cash down, credit tier, paint colour), full payment ledger,
-side-by-side compare across SoCal submarkets, a saved-vehicle garage, a
-copyable rate sheet (CSV), and a four-step reservation flow. Everything
-persists to `localStorage`.
+**The rest.** Faceted browse with live facet counts and ceilings on monthly
+payment and due-at-signing, a lease configurator (term, annual mileage, cash
+source, credit tier, paint colour), full payment ledger, side-by-side compare
+across SoCal submarkets, a saved-vehicle garage, a copyable rate sheet (CSV),
+and a four-step reservation flow. Everything persists to `localStorage`.
 
 ## Lease math
 
@@ -103,7 +117,9 @@ base payment      = depreciation + rent charge
 ```
 
 Residual percentages adjust for term and annual mileage; money factors adjust for
-credit tier, term, region and the day's board. Money factor × 2400 = APR.
+credit tier, term, region and the day's board. Money factor × 2400 = APR. The
+cap cost reduction comes from the delivering dealer's advertised offer unless the
+shopper overrides it.
 
 ## Layout
 
@@ -115,6 +131,7 @@ leasing/
     ├── app.js              bootstrap, routes, render loop, delegated actions
     ├── data/
     │   ├── geo.js          SoCal ZIP → city/county/submarket, district tax, fees
+    │   ├── dealers.js      partner dealer network and the offers it advertises
     │   └── vehicles.js     36-vehicle catalog
     ├── lib/
     │   ├── pricing.js      lease math
@@ -141,7 +158,7 @@ submitting a reservation writes to `localStorage` and nowhere else.
 
 The app runs as-is from `leasing/index.html` over any static server. For hosts
 that serve exactly one file, `build-single-file.mjs` inlines the stylesheet and
-folds all 18 ES modules into one script:
+folds all 19 ES modules into one script:
 
 ```bash
 node leasing/build-single-file.mjs dist/brokerlease.html
